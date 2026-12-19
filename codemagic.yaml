@@ -1,0 +1,46 @@
+workflows:
+  khoipa-sign-template:
+    name: Kho IPA Sign - IPA nguồn (chưa ký)
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      xcode: latest
+    scripts:
+      - name: Prepare pinned dependencies and verify Kho IPA branding
+        script: |
+          set -euo pipefail
+          git submodule sync --recursive
+          git submodule update --init --recursive --depth 1
+          python3 branding/verify_brand.py
+      - name: Build and check the iPhoneOS signing input
+        script: |
+          bash branding/build-template.sh
+    artifacts:
+      - build/khoipa-sign/KhoIPA-Sign-template.ipa
+      - build/khoipa-sign/KhoIPA-Sign-template.ipa.sha256
+
+  khoipa-sign-device-qa:
+    name: Kho IPA Sign - kiểm thử iPhone (Ad Hoc)
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      xcode: latest
+      ios_signing:
+        distribution_type: ad_hoc
+        bundle_identifier: ua.pp.khoipa.sign
+    scripts:
+      - name: Prepare pinned dependencies and verify Kho IPA branding
+        script: |
+          set -euo pipefail
+          git submodule sync --recursive
+          git submodule update --init --recursive --depth 1
+          python3 branding/verify_brand.py
+      - name: Apply Codemagic-managed Apple signing
+        script: xcode-project use-profiles
+      - name: Build an Ad Hoc IPA for registered iPhones
+        script: |
+          set -euo pipefail
+          xcode-project build-ipa --project "Ksign.xcodeproj" --scheme "Ksign"
+          python3 branding/verify_ipa.py --signed build/ios/ipa/*.ipa
+    artifacts:
+      - build/ios/ipa/*.ipa

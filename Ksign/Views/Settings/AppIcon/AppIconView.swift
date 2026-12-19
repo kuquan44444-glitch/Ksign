@@ -25,7 +25,7 @@ struct AppIconView: View {
         AppIconOption(
             id: "primary",
             title: "Default",
-            subtitle: "Ksign",
+            subtitle: "Kho IPA Sign",
             iconName: "AppIcon",
             alternateIconName: nil
         ),

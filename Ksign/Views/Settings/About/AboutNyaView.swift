@@ -20,14 +20,18 @@ struct AboutNyaView: View {
 		NBList(.localized("About")) {
             Section {
                 VStack {
-                    Image(uiImage: (UIImage(named: Bundle.main.iconFileName ?? ""))! )
+                    Image(uiImage: UIImage(named: Bundle.main.iconFileName ?? "") ?? UIImage(systemName: "checkmark.shield") ?? UIImage())
                         .appIconStyle(size: 72)
                     
-                    Text(Bundle.main.exec)
+                    Text("Kho IPA Sign")
                         .font(.largeTitle)
                         .bold()
                         .foregroundStyle(.accent)
                     
+                    Text("Based on KSign 1.6")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+
                     HStack(spacing: 4) {
                         Text("Version")
                         Text(Bundle.main.version)
@@ -48,6 +52,8 @@ struct AboutNyaView: View {
             .frame(maxWidth: .infinity)
             .listRowBackground(EmptyView())
 			
+			KhoIPASupportSection(heading: false)
+
 			NBSection(.localized("Credits")) {
 				_credit(name: "Nyasami", desc: "Developer", github: "nyasami")
 			}
@@ -63,11 +69,11 @@ struct AboutNyaView: View {
             
             NBSection("Acknowledgements") {
                 NavigationLink(destination: AboutView()) {
-                    HStack {
-                        Text("About the original Feather")
-                        Spacer()
-                    }
+                    Text("About the original Feather")
                 }
+                Link("Source code & license", destination: URL(string: "https://github.com/kuquan44444-glitch/Ksign/tree/khoipa-sign-codemagic")!)
+                Link("Original KSign project", destination: URL(string: "https://github.com/Nyasami/Ksign")!)
+                Link("Support the KSign author", destination: URL(string: "https://github.com/sponsors/nyasami")!)
             } footer: {
                 Text(Bundle.main.bundleIdentifier ?? "")
             }
@@ -85,8 +91,8 @@ struct AboutNyaView: View {
 	
 	private func _showPatchNotes() {
 		UIAlertController.showAlertWithOk(
-			title: .localized("From Nyasami, Version \(Bundle.main.version)"),
-			message: .localized("This version introduces:\n\n- Optimization for iOS 26\n- Bulk installation support for multiple apps\n- idevice installation method\n- Custom injection path & support for injecting tweaks into App Extensions\n- Support for .bundle files as tweaks (copied directly into the app bundle)\n- rsd support\n- Fix empty display name handling in Info.plist\n- Fix URL scheme issues for Ksign\n- Fix codesigning errors on specific apps with unusual bundle structures\n- Localization updates for German, Russian, Arabic, and Vietnamese"),
+			title: .localized("Kho IPA Sign"),
+			message: .localized("Kho IPA Sign is based on KSign 1.6. This edition adds the Kho IPA name and icon. Use only certificates and apps you are authorized to install."),
 			isCancel: true,
 			thankYou: true
 		)
