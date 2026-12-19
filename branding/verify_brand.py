@@ -3,7 +3,7 @@ import json, plistlib, struct, subprocess
 root=Path(__file__).resolve().parents[1]
 read=lambda p:(root/p).read_text(encoding='utf-8')
 project=read('Ksign.xcodeproj/project.pbxproj')
-assert project.count('INFOPLIST_KEY_CFBundleDisplayName = "Kho IPA Sign";') == 2
+assert project.count('INFOPLIST_KEY_CFBundleDisplayName = Ksign;') == 2
 assert project.count('PRODUCT_BUNDLE_IDENTIFIER = ua.pp.khoipa.sign;') == 2
 assert project.count('ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;') == 2
 rel=project.split('3379C1CF2DA869A3004372DA /* Release */ = {',1)[1].split('name = Release;',1)[0]

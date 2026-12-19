@@ -18,7 +18,7 @@ with zipfile.ZipFile(args.ipa) as archive:
     p = plists[0]
     app = p.removesuffix("Info.plist")
     info = plistlib.loads(archive.read(p))
-    assert info["CFBundleDisplayName"] == "Kho IPA Sign"
+    assert info["CFBundleDisplayName"] == "Ksign"
     assert info["CFBundleIdentifier"] == "ua.pp.khoipa.sign"
     assert "iPhoneOS" in info["CFBundleSupportedPlatforms"], "This is not an iPhoneOS build"
     assert app + info["CFBundleExecutable"] in entries

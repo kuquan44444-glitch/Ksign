@@ -1,6 +1,6 @@
 # Kho IPA Sign — build bằng Codemagic
 
-Bản dựa trên KSign, giữ ghi công Nyasami và Feather. App icon gốc được giữ ở 1024 × 1024, chỉ thêm chữ KHO IPA trong ảnh. Xcode dùng AppIcon làm icon chính cho iPhone/iPad. Bundle ID riêng: `ua.pp.khoipa.sign`.
+Bản dựa trên KSign, giữ ghi công Nyasami và Feather. App icon gốc được giữ ở 1024 × 1024, chỉ thêm chữ KHO IPA trong ảnh. Xcode dùng AppIcon làm icon chính cho iPhone/iPad. Tên hiển thị dưới biểu tượng iOS: **Ksign**. Tên trong phần Giới thiệu: **Kho IPA Sign**. Bundle ID riêng: `ua.pp.khoipa.sign`.
 
 ## Bấm build
 1. Trong Codemagic, thêm repo **kuquan44444-glitch/Ksign** và dùng **codemagic.yaml**.

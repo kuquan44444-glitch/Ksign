@@ -34,7 +34,7 @@ class BuildPipelineTests(unittest.TestCase):
     def fake_ipa(self, icon=True, notices=True):
         fake=self.root/'check.ipa'; root='Payload/Ksign.app/'
         with zipfile.ZipFile(fake,'w') as z:
-            info={'CFBundleDisplayName':'Kho IPA Sign','CFBundleIdentifier':'ua.pp.khoipa.sign',
+            info={'CFBundleDisplayName':'Ksign','CFBundleIdentifier':'ua.pp.khoipa.sign',
                   'CFBundleExecutable':'Ksign','CFBundleSupportedPlatforms':['iPhoneOS'],
                   'CFBundleIcons':{'CFBundlePrimaryIcon':{'CFBundleIconName':'AppIcon'}}}
             z.writestr(root+'Info.plist',plistlib.dumps(info))
