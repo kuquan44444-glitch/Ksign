@@ -29,6 +29,11 @@ with zipfile.ZipFile(args.ipa) as archive:
     ), f"Primary Home Screen icon not configured: {icon}"
     # Confirm that at least one physical icon asset was emitted for installed devices.
     assert any(p.startswith(app + "AppIcon") and p.endswith(".png") and p.count("/") == 2 for p in entries), "No generated AppIcon PNG"
+    settings = app + "Settings.bundle/"
+    index = plistlib.loads(archive.read(settings + "KhoIPAAcknowledgements.plist"))["PreferenceSpecifiers"]
+    notices = [x["File"] for x in index if x.get("Type") == "PSChildPaneSpecifier"]
+    assert len(notices) > 5, "Missing generated dependency acknowledgements"
+    assert all(settings + name + ".plist" in entries for name in notices), "Missing acknowledgement child pane"
     profile = app + "embedded.mobileprovision"
     signature = app + "_CodeSignature/CodeResources"
     if args.signed:

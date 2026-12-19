@@ -29,4 +29,6 @@ for f in ('Ksign-default.png',icons[0]):
     assert d[:8]==b'\x89PNG\r\n\x1a\n'
     assert struct.unpack('>II',d[16:24])==(1024,1024)
 assert 'publishing:' not in read('codemagic.yaml') and 'triggering:' not in read('codemagic.yaml')
+assert "LicensePlistBuildTool" not in project and "Copy Acknowledgements" not in project
+assert "skipPackagePluginValidation" not in (read("codemagic.yaml")+read("branding/build-template.sh"))
 print('PASS: 1024px original and branded AppIcon, localized screens, app identity, release signing configuration, and manual-only workflows')

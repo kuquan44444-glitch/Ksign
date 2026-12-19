@@ -7,11 +7,7 @@ workflows:
       xcode: latest
     scripts:
       - name: Prepare pinned dependencies and verify Kho IPA branding
-        script: |
-          set -euo pipefail
-          git submodule sync --recursive
-          git submodule update --init --recursive --depth 1
-          python3 branding/verify_brand.py
+        script: bash branding/prepare-build.sh
       - name: Build and check the iPhoneOS signing input
         script: |
           bash branding/build-template.sh
@@ -30,17 +26,14 @@ workflows:
         bundle_identifier: ua.pp.khoipa.sign
     scripts:
       - name: Prepare pinned dependencies and verify Kho IPA branding
-        script: |
-          set -euo pipefail
-          git submodule sync --recursive
-          git submodule update --init --recursive --depth 1
-          python3 branding/verify_brand.py
+        script: bash branding/prepare-build.sh
       - name: Apply Codemagic-managed Apple signing
         script: xcode-project use-profiles
       - name: Build an Ad Hoc IPA for registered iPhones
         script: |
           set -euo pipefail
-          xcode-project build-ipa --project "Ksign.xcodeproj" --scheme "Ksign"
+          xcode-project build-ipa --project "Ksign.xcodeproj" --scheme "Ksign" \
+            --archive-flags "-clonedSourcePackagesDirPath $PWD/build/khoipa-sign/SourcePackages -disableAutomaticPackageResolution"
           python3 branding/verify_ipa.py --signed build/ios/ipa/*.ipa
     artifacts:
       - build/ios/ipa/*.ipa

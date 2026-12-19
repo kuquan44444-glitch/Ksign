@@ -13,3 +13,5 @@ Cả hai workflow chỉ chạy khi chọn thủ công: không tự phát hành l
 
 ## Mã nguồn và giấy phép
 Upstream được giữ nguyên trong lịch sử Git. Khi cung cấp IPA, phải cung cấp mã nguồn tương ứng của bản phát hành và giữ thông báo giấy phép/ghi công. Không đưa dữ liệu khách hoặc khóa vào repo/IPA.
+
+Codemagic tạo mục ghi công từ các phụ thuộc đã ghim trước khi build. Không gọi plug-in LicensePlistBuildTool hoặc tắt kiểm tra plug-in của Xcode.

@@ -12,6 +12,7 @@ fi
 xcodebuild build \
   -project Ksign.xcodeproj -scheme Ksign \
   -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+  -clonedSourcePackagesDirPath "$ROOT/SourcePackages" -disableAutomaticPackageResolution \
   -derivedDataPath "$ROOT/DerivedData" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
   ONLY_ACTIVE_ARCH=NO
@@ -21,7 +22,7 @@ test -d "$APP"
 ditto "$APP" "$ROOT/stage/Payload/Ksign.app"
 (
   cd "$ROOT/stage"
-  zip -qry -y "$ROOT/KhoIPA-Sign-template.ipa" Payload
+  zip -qry "$ROOT/KhoIPA-Sign-template.ipa" Payload
 )
 python3 branding/verify_ipa.py "$ROOT/KhoIPA-Sign-template.ipa"
 (cd "$ROOT"; shasum -a 256 KhoIPA-Sign-template.ipa > KhoIPA-Sign-template.ipa.sha256)

@@ -4,3 +4,6 @@ Payload
 *UserInterfaceState.xcuserstate
 xcuserdata/
 deps
+/Ksign/Resources/Settings.bundle/KhoIPALicense-*.plist
+/build/
+__pycache__/
