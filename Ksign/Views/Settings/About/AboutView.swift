@@ -7,52 +7,34 @@
 
 import SwiftUI
 import NimbleViews
-import NimbleJSON
 
-// MARK: - View
 struct AboutView: View {
-	@State private var _credits: [CreditsModel] = [
-		.init(name: "C", desc: "Developer", github: "claration"),
-		.init(name: "Asami", desc: "Developer", github: "Nyasami"),
-		.init(name: "Lakhan Lothiyi", desc: "AltStore Repositories", github: "llsc12"),
-	]
-	// MARK: Body
-	var body: some View {
-		NBList(.localized("About")) {
-			NBSection(.localized("Credits")) {
-				if !_credits.isEmpty {
-					ForEach(_credits, id: \.self) { credit in
-						_credit(name: credit.name, desc: credit.desc, github: credit.github)
-					}
-					.transition(.slide)
-				}
-			}
-			
-		}
-	}
-}
+    var body: some View {
+        NBList(.localized("Source code & license")) {
+            NBSection(.localized("Credits")) {
+                Text("Kho IPA Sign is a modified distribution of Ksign, which is based on Feather.")
+                LabeledContent {
+                    Text(verbatim: "Nagata Asami (Nyasami)")
+                } label: {
+                    Text(verbatim: "Ksign")
+                }
+                LabeledContent {
+                    Text(verbatim: "samara, C (claration), Lakhan Lothiyi")
+                } label: {
+                    Text(verbatim: "Feather")
+                }
+            }
 
-// MARK: - Extension: view
-extension AboutView {
-	@ViewBuilder
-	private func _credit(
-		name: String?,
-		desc: String?,
-		github: String
-	) -> some View {
-		FRIconCellView(
-			title: name ?? github,
-			subtitle: desc ?? "",
-			iconUrl: URL(string: "https://github.com/\(github).png")!,
-			trailing: AnyView(
-				Image(systemName: "arrow.up.right")
-					.foregroundStyle(.secondary)
-			)
-		)
-		.onTapGesture {
-			if let url = URL(string: "https://github.com/\(github)") {
-				UIApplication.shared.open(url)
-			}
-		}
-	}
+            Section {
+                Link(destination: URL(string: "https://github.com/kuquan44444-glitch/Ksign/tree/khoipa-sign-semi-local")!) {
+                    Text("View source code")
+                }
+                Link(destination: URL(string: "https://github.com/kuquan44444-glitch/Ksign/blob/khoipa-sign-semi-local/LICENSE")!) {
+                    Text(verbatim: "GNU GPL v3.0")
+                }
+            } footer: {
+                Text("Third-party notices are available in the app’s acknowledgements in iOS Settings and in the source repository.")
+            }
+        }
+    }
 }

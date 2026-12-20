@@ -32,18 +32,17 @@ struct BulkInstallProgressView: View {
         VStack {
             InstallProgressView(app: app, viewModel: viewModel)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(app.name ?? .localized("Unknown")))
+        .accessibilityValue(Text(viewModel.statusLabel))
         .onReceive(viewModel.$status) { newStatus in
             if _installationMethod == 0, case .ready = newStatus {
                 Task { @MainActor in installer.openInstallLink() }
             }
             
-            if case .installing = newStatus {
-                if progressTask == nil {
-                    progressTask = startInstallProgressPolling(
-                        bundleID: app.identifier!,
-                        viewModel: viewModel
-                    )
-                }
+            if _installationMethod == 0, case .installing = newStatus, progressTask == nil,
+               let bundleID = app.identifier {
+                progressTask = startInstallProgressPolling(bundleID: bundleID, viewModel: viewModel)
             }
 
             switch newStatus {
@@ -86,6 +85,7 @@ struct BulkInstallProgressView: View {
                 
             } catch {
                 await MainActor.run {
+                    viewModel.status = .broken(error)
                     HeartbeatManager.shared.start(true)
                 }
             }

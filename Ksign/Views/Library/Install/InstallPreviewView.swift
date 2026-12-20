@@ -48,13 +48,9 @@ struct InstallPreviewView: View {
 			    Task { @MainActor in installer.openInstallLink() }
 			}
             
-            if case .installing = newStatus {
-                if progressTask == nil {
-                    progressTask = startInstallProgressPolling(
-                        bundleID: app.identifier!,
-                        viewModel: viewModel
-                    )
-                }
+            // iDevice reports its own progress and terminal result.
+            if _installationMethod == 0, case .installing = newStatus, progressTask == nil, let bundleID = app.identifier {
+                progressTask = startInstallProgressPolling(bundleID: bundleID, viewModel: viewModel)
             }
 
             switch newStatus {
@@ -139,6 +135,7 @@ struct InstallPreviewView: View {
 			} catch {
                 await progressTask?.cancel()
 				await MainActor.run {
+                    viewModel.status = .broken(error)
 					UIAlertController.showAlertWithOk(
 						title: .localized("Install"),
 						message: error.localizedDescription,

@@ -17,9 +17,12 @@ for url in ('https://khoipa.pp.ua/','https://t.me/khoipaviet_bot'):
     assert url in support
 assert 'KhoIPASupportSection(heading: true)' in read('Ksign/Views/Settings/SettingsView.swift')
 about=read('Ksign/Views/Settings/About/AboutNyaView.swift')
-assert all(s in about for s in ('KhoIPASupportSection(heading: false)','Nyasami','Feather','Based on KSign 1.6'))
+assert all(s in about for s in ('KhoIPASupportSection(heading: false)', "What's New", 'Source code & license'))
+credits=read('Ksign/Views/Settings/About/AboutView.swift')
+assert all(s in credits for s in ('Nyasami','Feather','GNU GPL v3.0','tree/khoipa-sign-semi-local'))
+assert 'github.com/sponsors/' not in about + credits
 strings=json.loads(read('Ksign/Resources/Localizable.xcstrings'))['strings']
-for k in ('Kho IPA website','Kho IPA on Telegram','Based on KSign 1.6'):
+for k in ('Kho IPA website','Kho IPA on Telegram',"What's New",'Source code & license'):
     assert 'vi' in strings[k]['localizations']
 folder=root/'Ksign/Resources/Assets.xcassets/AppIcon.appiconset'
 icons=[x['filename'] for x in json.loads((folder/'Contents.json').read_text())['images'] if x.get('filename')]

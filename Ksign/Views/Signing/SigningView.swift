@@ -27,6 +27,7 @@ struct SigningView: View {
 	@State var appIcon: UIImage?
 	
 	var signAndInstall: Bool = false
+	var onSigned: () -> Void
 	
 	// MARK: Fetch
 	@FetchRequest(
@@ -54,9 +55,10 @@ struct SigningView: View {
 	
 	var app: AppInfoPresentable
 	
-	init(app: AppInfoPresentable, signAndInstall: Bool = false) {
+	init(app: AppInfoPresentable, signAndInstall: Bool = false, onSigned: @escaping () -> Void = {}) {
 		self.app = app
 		self.signAndInstall = signAndInstall
+		self.onSigned = onSigned
 		let storedCert = UserDefaults.standard.integer(forKey: "feather.selectedCert")
 		__temporaryCertificate = State(initialValue: storedCert)
 	}
@@ -333,7 +335,9 @@ extension SigningView {
                             object: nil
                         )
                     }
-                }
+                } else if !_temporaryOptions.onlyModify {
+					onSigned()
+				}
 				dismiss()
 			}
 		}

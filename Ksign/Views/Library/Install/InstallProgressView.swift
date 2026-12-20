@@ -9,45 +9,45 @@ import SwiftUI
 import IDeviceSwift
 
 struct InstallProgressView: View {
-	@State private var _isPulsing = false
-	
 	var app: AppInfoPresentable
 	@ObservedObject var viewModel: InstallerStatusViewModel
-	
+
 	var body: some View {
-		VStack(spacing: 12) {
-			_appIcon()
-				.scaleEffect(_isPulsing ? 0.85 : 0.81)
-				.animation(
-					.easeInOut(duration: 1.0).repeatForever(autoreverses: true),
-					value: _isPulsing
-				)
-				.onAppear { _isPulsing = true }
-		}
-	}
-	
-	@ViewBuilder
-	private func _appIcon() -> some View {
+		let progress = viewModel.displayedInstallProgress
 		ZStack {
-			FRAppIconView(app: app)
-				.opacity(_isPulsing ? 0.2 : 0.2)
-				.frame(width: 54, height: 54)
-				.foregroundStyle(Color.black)
-			
-			FRAppIconView(app: app)
-				.frame(width: 54, height: 54)
-				.mask(
-					ZStack {
-						Circle().strokeBorder(Color.white, lineWidth: 4.5)
-						PieShape(progress: viewModel.overallProgress)
-							.scaleEffect(viewModel.isCompleted ? 2.2 : 1)
-							.animation(.smooth, value: viewModel.isCompleted)
-					}
-				)
-				.animation(.smooth, value: viewModel.overallProgress)
+			if let progress, !viewModel.installSucceeded {
+				FRAppIconView(app: app)
+					.opacity(0.22)
+					.frame(width: 54, height: 54)
+				FRAppIconView(app: app)
+					.frame(width: 54, height: 54)
+					.mask(PieShape(progress: progress))
+			} else {
+				FRAppIconView(app: app)
+					.opacity(viewModel.installFailed ? 0.65 : 1)
+					.frame(width: 54, height: 54)
+			}
+
+			if viewModel.installSucceeded {
+				_badge("checkmark.circle.fill", color: .green)
+			} else if viewModel.installFailed {
+				_badge("exclamationmark.circle.fill", color: .red)
+			} else if progress == nil {
+				ProgressView().controlSize(.small).offset(x: 23, y: 23)
+			}
 		}
+		.animation(.easeInOut(duration: 0.2), value: progress)
+		.accessibilityHidden(true)
 	}
-	
+
+	private func _badge(_ systemImage: String, color: Color) -> some View {
+		Image(systemName: systemImage)
+			.symbolRenderingMode(.palette)
+			.foregroundStyle(.white, color)
+			.font(.system(size: 18, weight: .semibold))
+			.offset(x: 23, y: 23)
+	}
+
 	struct PieShape: Shape {
 		var progress: Double
 		

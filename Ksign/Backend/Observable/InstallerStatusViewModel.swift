@@ -10,6 +10,26 @@ import Combine
 import IDeviceSwift
 
 extension InstallerStatusViewModel {
+	var installSucceeded: Bool {
+		if case .completed(.success) = status { return true }
+		return false
+	}
+
+	var installFailed: Bool {
+		switch status {
+		case .completed(.failure), .broken: return true
+		default: return false
+		}
+	}
+
+	// Preparation and payload transfer are separate phases, not part of the install ring.
+	var displayedInstallProgress: Double? {
+		if installSucceeded { return 1 }
+		guard case .installing = status, installProgress.isFinite, installProgress > 0 else { return nil }
+		// Reserve the full ring for a successful terminal status.
+		return min(installProgress, 0.99)
+	}
+
 	
 	var statusImage: String {
 		switch status {
@@ -17,8 +37,8 @@ extension InstallerStatusViewModel {
 		case .ready: return "app.gift"
 		case .sendingManifest, .sendingPayload: return "paperplane.fill"
 		case .installing: return "square.and.arrow.down"
-		case .completed: return "app.badge.checkmark"
-		case .broken: return "exclamationmark.triangle.fill"
+		case .completed(.success): return "app.badge.checkmark"
+		case .completed(.failure), .broken: return "exclamationmark.triangle.fill"
 		}
 	}
 	
@@ -29,8 +49,8 @@ extension InstallerStatusViewModel {
 		case .sendingManifest: return "Sending Manifest"
 		case .sendingPayload: return "Sending Payload"
 		case .installing: return "Installing"
-		case .completed: return "Completed"
-		case .broken: return "Error"
+		case .completed(.success): return .localized("Installed Successfully")
+		case .completed(.failure), .broken: return .localized("Installation Failed")
 		}
 	}
 }

@@ -14,6 +14,7 @@ struct SourceAppsTableRepresentableView: UIViewRepresentable {
     @Binding var searchText: String
     @Binding var sortOption: SourceAppsView.SortOption
     @Binding var sortAscending: Bool
+    var category: SourceAppCategory
     var onSelect: (SourceAppsView.SourceAppRoute) -> Void
     
     func makeUIView(context: Context) -> UITableView {
@@ -63,13 +64,15 @@ struct SourceAppsTableRepresentableView: UIViewRepresentable {
         let searchChanged = context.coordinator.searchText != searchText
         let sortOptionChanged = context.coordinator.sortOption != sortOption
         let sortDirectionChanged = context.coordinator.sortAscending != sortAscending
+        let categoryChanged = context.coordinator.category != category
         
         context.coordinator.sources = sources
         context.coordinator.searchText = searchText
         context.coordinator.sortOption = sortOption
         context.coordinator.sortAscending = sortAscending
+        context.coordinator.category = category
         
-        if sourcesChanged || searchChanged || sortOptionChanged || sortDirectionChanged {
+        if sourcesChanged || searchChanged || sortOptionChanged || sortDirectionChanged || categoryChanged {
             context.coordinator.invalidateCache()
         }
     }
@@ -80,6 +83,7 @@ struct SourceAppsTableRepresentableView: UIViewRepresentable {
             searchText: searchText,
             sortOption: sortOption,
             sortAscending: sortAscending,
+            category: category,
             onSelect: onSelect
         )
     }
@@ -91,13 +95,14 @@ extension SourceAppsTableRepresentableView { class Coordinator: NSObject, UITabl
     var searchText: String
     var sortOption: SourceAppsView.SortOption
     var sortAscending: Bool
+    var category: SourceAppCategory
     let onSelect: (SourceAppsView.SourceAppRoute) -> Void
     
     private var _groupedAppsByNameFirstLetter: [String: [(source: ASRepository, app: ASRepository.App)]] = [:]
     private var _groupedAppsByDate: [String: [(source: ASRepository, app: ASRepository.App)]] = [:]
     private var _sortedSectionTitles: [String] = []
     
-    private var _cachedSortedApps: [(source: ASRepository, app: ASRepository.App)] = []
+    private var _cachedSortedApps: [(source: ASRepository, app: ASRepository.App)]?
     weak var uiTableView: UITableView?
     
     private var _allAppsWithSource: [(source: ASRepository, app: ASRepository.App)] {
@@ -105,11 +110,10 @@ extension SourceAppsTableRepresentableView { class Coordinator: NSObject, UITabl
     }
     
     private var _sortedApps: [(source: ASRepository, app: ASRepository.App)] {
-        if !_cachedSortedApps.isEmpty {
-            return _cachedSortedApps
-        }
-        _cachedSortedApps = _calculateSortedApps()
-        return _cachedSortedApps
+        if let _cachedSortedApps { return _cachedSortedApps }
+        let apps = _calculateSortedApps()
+        _cachedSortedApps = apps
+        return apps
     }
     
     init(
@@ -117,12 +121,14 @@ extension SourceAppsTableRepresentableView { class Coordinator: NSObject, UITabl
         searchText: String,
         sortOption: SourceAppsView.SortOption,
         sortAscending: Bool,
+        category: SourceAppCategory,
         onSelect: @escaping (SourceAppsView.SourceAppRoute) -> Void
     ) {
         self.sources = sources
         self.searchText = searchText
         self.sortOption = sortOption
         self.sortAscending = sortAscending
+        self.category = category
         self.onSelect = onSelect
         super.init()
         
@@ -133,7 +139,8 @@ extension SourceAppsTableRepresentableView { class Coordinator: NSObject, UITabl
     
     private func _calculateSortedApps() -> [(source: ASRepository, app: ASRepository.App)] {
         let filtered = _allAppsWithSource.filter {
-            searchText.isEmpty ||
+            guard category.includes($0.app.category) else { return false }
+            return searchText.isEmpty ||
             ($0.app.name?.localizedCaseInsensitiveContains(searchText) ?? false) ||
             ($0.app.description?.localizedCaseInsensitiveContains(searchText) ?? false) ||
             ($0.app.subtitle?.localizedCaseInsensitiveContains(searchText) ?? false) ||

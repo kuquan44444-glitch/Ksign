@@ -15,6 +15,8 @@ struct LibraryView: View {
 	
 	@State private var _selectedInfoAppPresenting: AnyApp?
 	@State private var _selectedSigningAppPresenting: AnyApp?
+	@State private var _pendingSigningSuccess = false
+	@State private var _showSigningSuccess = false
 	@State private var _selectedInstallAppPresenting: AnyApp?
 	@State private var _selectedAppDylibsPresenting: AnyApp?
 	@State private var _isBulkSigningPresenting = false
@@ -178,9 +180,22 @@ struct LibraryView: View {
 				InstallPreviewView(app: app.base, isSharing: app.archive)
 					.presentationDetents([.height(200)])
 					.presentationDragIndicator(.visible)			}
-			.fullScreenCover(item: $_selectedSigningAppPresenting) { app in
-				SigningView(app: app.base, signAndInstall: app.signAndInstall)
-					.compatNavigationTransition(id: app.base.uuid ?? "", ns: _namespace)
+			.fullScreenCover(item: $_selectedSigningAppPresenting, onDismiss: {
+				guard _pendingSigningSuccess else { return }
+				_pendingSigningSuccess = false
+				_showSigningSuccess = true
+			}) { app in
+				SigningView(app: app.base, signAndInstall: app.signAndInstall) {
+					_pendingSigningSuccess = true
+				}
+				.compatNavigationTransition(id: app.base.uuid ?? "", ns: _namespace)
+			}
+			.alert(.localized("Signing Successful"), isPresented: $_showSigningSuccess) {
+				Button(.localized("View Signed Apps")) {
+					_searchText = ""
+					_selectedTab = 1
+				}
+				Button(.localized("Dismiss"), role: .cancel) {}
 			}
 			.fullScreenCover(item: $_selectedAppDylibsPresenting) { app in
                 DylibsView(app: app.base)

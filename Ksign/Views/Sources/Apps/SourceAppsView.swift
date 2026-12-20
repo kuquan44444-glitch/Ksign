@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Foundation
 import AltSourceKit
 import NimbleViews
 import UIKit
@@ -27,12 +28,53 @@ extension SourceAppsView {
     }
 }
 
+// The catalog's optional category comes from the source feed, not the app name.
+enum SourceAppCategory: String, CaseIterable {
+    case all, entertainment, games, social, utilities, productivity, other
+
+    var title: String {
+        switch self {
+        case .all:           .localized("All categories")
+        case .entertainment: .localized("Entertainment")
+        case .games:         .localized("Games")
+        case .social:        .localized("Social")
+        case .utilities:     .localized("Utilities")
+        case .productivity:  .localized("Productivity")
+        case .other:         .localized("Other / Uncategorized")
+        }
+    }
+
+    func includes(_ category: String?) -> Bool {
+        guard self != .all else { return true }
+        let normalized = (category ?? "")
+            .lowercased()
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .joined()
+
+        switch normalized {
+        case "entertainment", "video", "music", "photoandvideo", "photovideo", "photography", "movies", "streaming":
+            return self == .entertainment
+        case "game", "games", "gaming":
+            return self == .games
+        case "social", "socialnetworking", "socialmedia", "communication", "messaging":
+            return self == .social
+        case "utility", "utilities", "tools", "tool":
+            return self == .utilities
+        case "productivity", "business", "office":
+            return self == .productivity
+        default:
+            return self == .other
+        }
+    }
+}
+
 // MARK: - View
 struct SourceAppsView: View {
     @AppStorage("Feather.sortOptionRawValue") private var _sortOptionRawValue: String = SortOption.default.rawValue
     @AppStorage("Feather.sortAscending") private var _sortAscending: Bool = true
     
     @State private var _sortOption: SortOption = .default
+    @State private var _category: SourceAppCategory = .all
     @State private var _selectedRoute: SourceAppRoute?
     
     @State var isLoading = true
@@ -72,6 +114,7 @@ struct SourceAppsView: View {
                     searchText: $_searchText,
                     sortOption: $_sortOption,
                     sortAscending: $_sortAscending,
+                    category: _category,
                     onSelect: {self._selectedRoute = $0}
                 )
                 .ignoresSafeArea()
@@ -143,6 +186,9 @@ struct SourceAppsView: View {
                 placement: .topBarTrailing
             ) {
                 _sortActions()
+                if fromAppStore {
+                    _categoryActions()
+                }
             }
         }
         .onAppear {
@@ -187,13 +233,30 @@ struct SourceAppsView: View {
 extension SourceAppsView {
     @ViewBuilder
     private func _sortActions() -> some View {
-        Section(.localized("Filter by")) {
+        Section(.localized("Sort by")) {
             ForEach(SortOption.allCases, id: \.displayName) { opt in
                 _sortButton(for: opt)
             }
         }
     }
     
+    @ViewBuilder
+    private func _categoryActions() -> some View {
+        Section(.localized("Filter by category")) {
+            ForEach(SourceAppCategory.allCases, id: \.self) { category in
+                Button {
+                    _category = category
+                } label: {
+                    if _category == category {
+                        Label(category.title, systemImage: "checkmark")
+                    } else {
+                        Text(category.title)
+                    }
+                }
+            }
+        }
+    }
+
     private func _sortButton(for option: SortOption) -> some View {
         Button {
             if _sortOption == option {
