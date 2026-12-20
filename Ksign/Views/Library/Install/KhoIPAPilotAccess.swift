@@ -8,6 +8,8 @@ struct KhoIPAPilotAccess: Codable {
     let uploadCode: String
 
     static let installOrigin = "https://khoipa-ota-free-pilot.brindle-flight.workers.dev"
+    static let b2Origin = "https://khoipa-ota-b2-pilot.brindle-flight.workers.dev"
+    var usesB2: Bool { origin == Self.b2Origin }
     private static let query: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrAccount as String: "free-https-pilot",
@@ -16,7 +18,7 @@ struct KhoIPAPilotAccess: Codable {
 
     var isCurrent: Bool {
         let now = Int(Date().timeIntervalSince1970)
-        return version == 1 && origin == Self.installOrigin &&
+        return version == 1 && [Self.installOrigin, Self.b2Origin].contains(origin) &&
             expiresAt > now && expiresAt <= now + 48 * 3600 &&
             uploadCode.count == 64 &&
             uploadCode.unicodeScalars.allSatisfy { (48...57).contains($0.value) || (97...102).contains($0.value) }

@@ -10,6 +10,7 @@ from os import environ
 
 RESOURCE="KhoIPAPrivatePilot.json"
 ORIGIN="https://khoipa-ota-free-pilot.brindle-flight.workers.dev"
+B2_ORIGIN="https://khoipa-ota-b2-pilot.brindle-flight.workers.dev"
 MAX_SIZE=4096
 
 def validate(raw, now=None):
@@ -20,13 +21,13 @@ def validate(raw, now=None):
         cfg=json.loads(raw)
         code=cfg["uploadCode"]
         until=cfg["expiresAt"]
-        if (type(cfg["version"]) is not int or cfg["version"]!=1 or cfg["origin"]!=ORIGIN
+        if (type(cfg["version"]) is not int or cfg["version"]!=1 or cfg["origin"] not in (ORIGIN,B2_ORIGIN)
             or type(until) is not int or not now<until<=now+48*3600
             or not isinstance(code,str) or not re.fullmatch(r"[0-9a-f]{64}",code)):
             raise ValueError()
     except (UnicodeError,ValueError,TypeError,KeyError):
         raise ValueError("Invalid or expired private pilot activation") from None
-    return json.dumps({"version":1,"origin":ORIGIN,"expiresAt":until,"uploadCode":code},
+    return json.dumps({"version":1,"origin":cfg["origin"],"expiresAt":until,"uploadCode":code},
                       separators=(",",":")).encode()
 
 def add_activation(base, output, raw):

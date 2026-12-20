@@ -38,7 +38,7 @@ struct KhoIPAFreeHTTPSInstallView: View {
             return
         }
         guard let access = KhoIPAPilotAccess.load(),
-              let base = URL(string: KhoIPAPilotAccess.installOrigin) else {
+              let base = URL(string: access.origin) else {
             result = KhoIPAPilotAccess.hasEmbeddedProfile ? "Quyền cài thử đã hết hạn hoặc bị thu hồi. Không chuyển sang Backloop." : "Vào Cài đặt Kho IPA để nạp tệp kích hoạt còn hạn."
             return
         }
@@ -87,9 +87,10 @@ struct KhoIPAFreeHTTPSInstallView: View {
             try await archive.move()
             let file: URL = try await archive.archive()
             try Task.checkCancellation()
+            let maxMiB = access.usesB2 ? 64 : 20
             guard let size = try file.resourceValues(forKeys: [URLResourceKey.fileSizeKey]).fileSize,
-                  (4...20 * 1024 * 1024).contains(size) else {
-                result = "Bản thử giới hạn mỗi IPA tối đa 20 MiB."
+                  (4...maxMiB * 1024 * 1024).contains(size) else {
+                result = "Bản thử giới hạn mỗi IPA tối đa \(maxMiB) MiB."
                 return
             }
             var request = URLRequest(url: base.appendingPathComponent("pilot/upload"))
@@ -100,7 +101,15 @@ struct KhoIPAFreeHTTPSInstallView: View {
             request.setValue(identifier, forHTTPHeaderField: "X-Bundle-ID")
             request.setValue(version, forHTTPHeaderField: "X-Bundle-Version")
             request.setValue(title, forHTTPHeaderField: "X-App-Title")
-            let (data, response) = try await session.upload(for: request, fromFile: file)
+            let transfer: (Data, URLResponse)
+            if access.usesB2 {
+                transfer = try await Self.uploadDirect(
+                    file: file, size: size, base: base, metadata: request, session: session
+                )
+            } else {
+                transfer = try await session.upload(for: request, fromFile: file)
+            }
+            let (data, response) = transfer
             try Task.checkCancellation()
             guard let http = response as? HTTPURLResponse else {
                 result = "Máy thử không trả về phản hồi HTTP hợp lệ."
@@ -138,9 +147,73 @@ struct KhoIPAFreeHTTPSInstallView: View {
                 "iOS không mở được yêu cầu cài. Không chuyển qua Safari."
         } catch is CancellationError {
             result = "Đã hủy bản thử."
+        } catch let error as DirectUploadError {
+            result = error.localizedDescription
         } catch {
             result = "Không hoàn tất được bản thử. Kiểm tra kết nối và tệp kích hoạt."
         }
+    }
+
+    private struct DirectUploadPlan: Decodable {
+        let uploadURL: String
+        let completeURL: String
+    }
+
+    private enum DirectUploadError: LocalizedError {
+        case prepare(Int), invalidURL, upload(Int), complete(Int)
+        var errorDescription: String? {
+            switch self {
+            case .prepare(let code): return "Worker chưa cấp link tải lên B2 (HTTP \(code))."
+            case .invalidURL: return "Link B2 không đúng cấu hình. Chưa gửi IPA."
+            case .upload(let code): return "B2 không nhận IPA (HTTP \(code))."
+            case .complete(let code): return "Worker chưa xác nhận được IPA trên B2 (HTTP \(code))."
+            }
+        }
+    }
+
+    private static func uploadDirect(
+        file: URL, size: Int, base: URL, metadata: URLRequest, session: URLSession
+    ) async throws -> (Data, URLResponse) {
+        let credential = metadata.value(forHTTPHeaderField: "Authorization")
+        var prepare = URLRequest(url: base.appendingPathComponent("pilot/prepare"))
+        prepare.httpMethod = "POST"
+        for name in ["Authorization", "X-Bundle-ID", "X-Bundle-Version", "X-App-Title"] {
+            prepare.setValue(metadata.value(forHTTPHeaderField: name), forHTTPHeaderField: name)
+        }
+        prepare.setValue(String(size), forHTTPHeaderField: "X-IPA-Size")
+        let (data, response) = try await session.data(for: prepare)
+        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard code == 201 else { throw DirectUploadError.prepare(code) }
+        let plan = try JSONDecoder().decode(DirectUploadPlan.self, from: data)
+        guard let put = URLComponents(string: plan.uploadURL),
+              put.scheme == "https", put.host == "s3.us-east-005.backblazeb2.com",
+              put.port == nil, put.user == nil, put.password == nil, put.fragment == nil,
+              put.percentEncodedPath.range(of: #"^/khoipa/pilot/[0-9a-f]{48}\.ipa$"#, options: .regularExpression) != nil,
+              put.queryItems?.contains(where: { $0.name == "X-Amz-Signature" }) == true,
+              let putURL = put.url,
+              let finish = URLComponents(string: plan.completeURL),
+              finish.scheme == "https", finish.host == base.host,
+              finish.port == nil, finish.user == nil, finish.password == nil,
+              finish.query == nil, finish.fragment == nil,
+              finish.percentEncodedPath.range(of: #"^/pilot/[0-9a-f]{48}/complete$"#, options: .regularExpression) != nil,
+              let finishURL = finish.url else { throw DirectUploadError.invalidURL }
+
+        var upload = URLRequest(url: putURL)
+        upload.httpMethod = "PUT"
+        upload.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        upload.setValue(String(size), forHTTPHeaderField: "Content-Length")
+        let (_, uploaded) = try await session.upload(for: upload, fromFile: file)
+        let uploadedCode = (uploaded as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(uploadedCode) else { throw DirectUploadError.upload(uploadedCode) }
+        try Task.checkCancellation()
+
+        var ready = URLRequest(url: finishURL)
+        ready.httpMethod = "POST"
+        ready.setValue(credential, forHTTPHeaderField: "Authorization")
+        let completion = try await session.data(for: ready)
+        let completeCode = (completion.1 as? HTTPURLResponse)?.statusCode ?? 0
+        guard completeCode == 201 else { throw DirectUploadError.complete(completeCode) }
+        return completion
     }
 
     private struct InstallTicket: Decodable {
