@@ -2,12 +2,12 @@ import SwiftUI
 
 struct KhoIPASupportSection: View {
     let heading: Bool
-    @AppStorage("KhoIPA.quickTunnelPilot") private var quickTunnelPilot = false
+    @AppStorage("KhoIPA.freeHTTPSPilot") private var freeHTTPSPilot = false
 
     var body: some View {
         Section {
             if heading {
-                Toggle("Cài qua Quick Tunnel (thử nghiệm)", isOn: $quickTunnelPilot)
+                Toggle("Cài qua HTTPS miễn phí (thử nghiệm)", isOn: $freeHTTPSPilot)
                 VStack(spacing: 10) {
                     if let icon = UIImage(named: Bundle.main.iconFileName ?? "") {
                         Image(uiImage: icon)

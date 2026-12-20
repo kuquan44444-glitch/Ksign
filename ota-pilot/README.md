@@ -57,3 +57,20 @@ Trong checkout cùng commit với app, mở hai terminal:
 
 `node --test ota-pilot/*.test.mjs` gồm kiểm thử truyền file vào máy chủ loopback thực và tải từng đoạn
 từ file tạm. Đây không thay cho build Xcode và thử hộp cài iOS trên iPhone.
+
+## Bản thử HTTPS online, không cần PC
+
+Tùy chọn hiện tại trong app là **Cài qua HTTPS miễn phí (thử nghiệm)**, tắt mặc định.
+Nó thay Quick Tunnel bằng Worker riêng với KV Free và giới hạn 20 MiB mỗi IPA, thấp hơn
+giới hạn giá trị của KV. Không dùng R2. App giữ bước ký trên iPhone rồi xin đồng ý gửi IPA
+đã ký; file có thể chứa hồ sơ thiết bị. Chỉ dùng bản thử của chính chủ, không dùng file khách.
+Link hết hạn một giờ. Đây chưa phải hạ tầng cài hàng loạt hoặc cam kết tương thích.
+
+Worker `free-kv.mjs` import `worker.mjs`; tên worker phải khớp origin cố định trong app.
+Bindings: `IPA_TEMP_KV` (namespace riêng), `PUBLIC_ORIGIN` (origin HTTPS chính xác),
+`UPLOAD_ENABLED_UNTIL` (Unix giây), `PILOT_UPLOAD_SECRET` (secret riêng cho thử nghiệm).
+Không đưa mã lên repo hoặc vào file IPA. Không bật logging thu thập URL mang mã tải.
+Sau khi mã hết hạn, upload bị tắt; link của IPA đã upload vẫn hết hạn theo TTL của chính nó.
+
+Nghiệm thu bằng một IPA nhỏ đã ký và hồ sơ Apple hợp lệ: bấm cài, thấy hộp xác nhận và mở được app.
+Việc tạo manifest thành công không xác nhận chữ ký hoặc việc cài xong trên iPhone.

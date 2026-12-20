@@ -12,14 +12,14 @@ import OSLog
 
 // MARK: - View
 struct InstallPreviewView: View {
-    @AppStorage("KhoIPA.quickTunnelPilot") private var quickTunnelPilot = false
+    @AppStorage("KhoIPA.freeHTTPSPilot") private var freeHTTPSPilot = false
 
     let app: AppInfoPresentable
     var isSharing: Bool = false
 
     var body: some View {
-        if quickTunnelPilot && !isSharing && app.isSigned {
-            KhoIPAQuickTunnelInstallView(app: app)
+        if freeHTTPSPilot && !isSharing && app.isSigned {
+            KhoIPAFreeHTTPSInstallView(app: app)
         } else {
             LegacyInstallPreviewView(app: app, isSharing: isSharing)
         }

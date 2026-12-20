@@ -3,10 +3,10 @@ import SwiftUI
 import UIKit
 
 @MainActor
-struct KhoIPAQuickTunnelInstallView: View {
+struct KhoIPAFreeHTTPSInstallView: View {
     let app: AppInfoPresentable
     @StateObject private var progress = InstallerStatusViewModel()
-    @AppStorage("KhoIPA.quickTunnelOrigin") private var origin = ""
+    private let installOrigin = "https://khoipa-ota-free-pilot.brindle-flight.workers.dev"
     @State private var uploadCode = ""
     @State private var accepted = false
     @State private var uploading: Task<Void, Never>?
@@ -14,16 +14,17 @@ struct KhoIPAQuickTunnelInstallView: View {
 
     var body: some View {
         Form {
-            Section("Quick Tunnel thử nghiệm") {
-                Text("Dùng máy tính của anh đang chạy bản thử. Chỉ cài trên iPhone thuộc hồ sơ cấp phép.")
-                TextField("https://…trycloudflare.com", text: $origin)
+            Section("Kho HTTPS thử nghiệm") {
+                Text("Chỉ dùng IPA thử trên iPhone thuộc hồ sơ cấp phép. File được giữ tạm trên Cloudflare và link hết hạn sau một giờ.")
+                Text(verbatim: installOrigin)
+                    .font(.footnote)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 SecureField("Mã tải lên của phiên thử", text: $uploadCode)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                Toggle("Đồng ý gửi IPA đã ký tới máy tính qua Cloudflare", isOn: $accepted)
+                Toggle("Đồng ý gửi IPA đã ký tới kho HTTPS thử nghiệm", isOn: $accepted)
                 Text("Không gửi P12 hay mật khẩu. IPA chứa hồ sơ cấp phép của bản đã ký.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -51,13 +52,11 @@ struct KhoIPAQuickTunnelInstallView: View {
     private func submit() async {
         defer { uploading = nil }
         result = ""
-        let host = origin.trimmingCharacters(in: .whitespacesAndNewlines)
         let code = uploadCode.trimmingCharacters(in: .whitespacesAndNewlines)
         guard accepted, app.isSigned,
-              host.range(of: #"^https://[a-z0-9-]+\.trycloudflare\.com$"#, options: .regularExpression) != nil,
-              let base = URL(string: host),
+              let base = URL(string: installOrigin),
               code.range(of: #"^[0-9a-f]{64}$"#, options: .regularExpression) != nil else {
-            result = "Kiểm tra lại link HTTPS và mã tải lên của phiên thử."
+            result = "Kiểm tra lại mã tải lên của phiên thử."
             return
         }
         guard let directory = Storage.shared.getAppDirectory(for: app),
@@ -86,8 +85,8 @@ struct KhoIPAQuickTunnelInstallView: View {
             let file = try await archive.archive()
             try Task.checkCancellation()
             guard let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-                  (4...64 * 1024 * 1024).contains(size) else {
-                result = "Bản thử giới hạn mỗi IPA tối đa 64 MiB."
+                  (4...20 * 1024 * 1024).contains(size) else {
+                result = "Bản thử giới hạn mỗi IPA tối đa 20 MiB."
                 return
             }
             var request = URLRequest(url: base.appendingPathComponent("pilot/upload"))
@@ -124,7 +123,7 @@ struct KhoIPAQuickTunnelInstallView: View {
         } catch is CancellationError {
             result = "Đã hủy bản thử."
         } catch {
-            result = "Không hoàn tất được bản thử. Kiểm tra máy tính và Quick Tunnel đang chạy."
+            result = "Không hoàn tất được bản thử. Kiểm tra kết nối và mã phiên thử."
         }
     }
 
