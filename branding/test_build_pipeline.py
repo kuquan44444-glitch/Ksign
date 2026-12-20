@@ -86,6 +86,18 @@ class BuildPipelineTests(unittest.TestCase):
         for name in ("KhoIPAFreeHTTPSInstallView", "KhoIPAPilotAccess"):
             self.assertFalse((repo / f"Ksign/Views/Library/Install/{name}.swift").exists())
 
+    def test_swift_sources_do_not_reference_removed_pilot(self):
+        forbidden = ("KhoIPAPilotAccess", "KhoIPAFreeHTTPSInstallView",
+                     "KhoIPA.freeHTTPSPilot", "KhoIPA.privatePilotOptOut",
+                     "Nạp tệp kích hoạt cài qua HTTPS")
+        project = HERE.parent / "Ksign"
+        leftovers = []
+        for path in sorted(project.rglob("*.swift")):
+            source = path.read_text(encoding="utf-8")
+            leftovers.extend((str(path.relative_to(project)), symbol)
+                             for symbol in forbidden if symbol in source)
+        self.assertEqual(leftovers, [])
+
     def test_unexpected_dependency_change_fails_closed(self):
         self.pin['state']['revision']='b'*40
         self.current.write_text(json.dumps({'pins':[self.pin]}),encoding='utf-8')
