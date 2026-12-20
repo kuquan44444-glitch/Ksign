@@ -1,4 +1,5 @@
 import Foundation
+import IDeviceSwift
 import SwiftUI
 import UIKit
 
@@ -60,9 +61,9 @@ struct KhoIPAFreeHTTPSInstallView: View {
         defer { session.finishTasksAndInvalidate() }
         do {
             try await archive.move()
-            let file = try await archive.archive()
+            let file: URL = try await archive.archive()
             try Task.checkCancellation()
-            guard let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+            guard let size = try file.resourceValues(forKeys: [URLResourceKey.fileSizeKey]).fileSize,
                   (4...20 * 1024 * 1024).contains(size) else {
                 result = "Bản thử giới hạn mỗi IPA tối đa 20 MiB."
                 return
