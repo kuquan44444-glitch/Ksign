@@ -19,8 +19,7 @@ struct InstallPreviewView: View {
 	
 	// Methods
     @AppStorage("Feather.installationMethod") private var _installationMethod: Int = 0
-	@AppStorage("Feather.serverMethod") private var _serverMethod: Int = 1
-	@State private var _isWebviewPresenting = false
+
     @State private var progressTask: Task<Void, Never>?
 	
 	var app: AppInfoPresentable
@@ -44,16 +43,9 @@ struct InstallPreviewView: View {
 			_status()
 		}
 		.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-		.sheet(isPresented: $_isWebviewPresenting) {
-			SafariRepresentableView(url: installer.pageEndpoint).ignoresSafeArea()
-		}
 		.onReceive(viewModel.$status) { newStatus in
-			if case .ready = newStatus {
-				if _serverMethod == 0 {
-					UIApplication.shared.open(URL(string: installer.iTunesLink)!)
-				} else if _serverMethod == 1 {
-					_isWebviewPresenting = true
-				}
+			if _installationMethod == 0, case .ready = newStatus {
+			    Task { @MainActor in installer.openInstallLink() }
 			}
             
             if case .installing = newStatus {
@@ -64,11 +56,7 @@ struct InstallPreviewView: View {
                     )
                 }
             }
-			
-			if case .sendingPayload = newStatus, _serverMethod == 1 {
-				_isWebviewPresenting = false
-			}
-            
+
             switch newStatus {
             case .completed, .broken(_):
                 progressTask?.cancel()
@@ -109,37 +97,33 @@ struct InstallPreviewView: View {
 
 		Task.detached {
 			do {
-				let handler = await ArchiveHandler(app: app, viewModel: viewModel)
-				try await handler.move()
+				let (sharing, installationMethod, useShareSheet) = await MainActor.run {
+                    (isSharing, _installationMethod, _useShareSheet)
+                }
+                let handler = await ArchiveHandler(app: app, viewModel: viewModel)
+				let packageUrl: URL
+                if sharing {
+                    try await handler.move()
+                    packageUrl = try await handler.archive()
+                } else {
+                    packageUrl = try await handler.packageForInstall()
+                }
 				
-				let packageUrl = try await handler.archive()
-				
-				if await !isSharing {
-                    if await _installationMethod == 0 {
+				if !sharing {
+                    if installationMethod == 0 {
                         await MainActor.run {
                             installer.packageUrl = packageUrl
                             viewModel.status = .ready
                         }
                         
-                        if case .installing = await viewModel.status {
-                            let task = await startInstallProgressPolling(
-                                bundleID: app.identifier!,
-                                viewModel: viewModel
-                            )
-
-                            await MainActor.run {
-                                progressTask = task
-                            }
-                        }
-                    }
-                    else if await _installationMethod == 1 {
+                    } else if installationMethod == 1 {
                         let handler = await InstallationProxy(viewModel: viewModel)
                         try await handler.install(at: packageUrl, suspend: app.identifier == Bundle.main.bundleIdentifier!)
                     }
 				} else {
-					let package = try await handler.moveToArchive(packageUrl, shouldOpen: !_useShareSheet)
+					let package = try await handler.moveToArchive(packageUrl, shouldOpen: !useShareSheet)
 					
-					if await !_useShareSheet {
+					if !useShareSheet {
 						await MainActor.run {
 							dismiss()
 						}

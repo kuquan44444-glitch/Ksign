@@ -12,6 +12,7 @@ import Vapor
 import NIOSSL
 import NIOTLS
 import SwiftUI
+import UIKit
 import IDeviceSwift
 
 // MARK: - Class
@@ -19,6 +20,7 @@ class ServerInstaller: Identifiable, ObservableObject {
 	let id = UUID()
 	let port = Int.random(in: 4000...8000)
 	private var _needsShutdown = false
+	private var _didOpenInstallLink = false
 	
 	var packageUrl: URL?
 	var app: AppInfoPresentable
@@ -39,6 +41,23 @@ class ServerInstaller: Identifiable, ObservableObject {
 		_shutdownServer()
 	}
 		
+    // Hand the existing manifest link directly to iOS; its install prompt still applies.
+    @MainActor
+    func openInstallLink() {
+        guard !_didOpenInstallLink else { return }
+        let link = Self.getServerMethod() == 1 ? iTunesLinkExternal : iTunesLink
+        guard let url = URL(string: link), url.scheme == "itms-services" else {
+            _updateStatus(.broken(URLError(.badURL)))
+            return
+        }
+        _didOpenInstallLink = true
+        UIApplication.shared.open(url, options: [:]) { [weak self] opened in
+            if !opened {
+                self?._updateStatus(.broken(URLError(.unsupportedURL)))
+            }
+        }
+    }
+
 	private func _configureRoutes() throws {
 		_server.get("*") { [weak self] req in
 			guard let self else { return Response(status: .badGateway) }

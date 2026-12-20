@@ -98,6 +98,46 @@ class BuildPipelineTests(unittest.TestCase):
                              for symbol in forbidden if symbol in source)
         self.assertEqual(leftovers, [])
 
+    def test_compression_picker_and_zip_use_the_same_values(self):
+        project = HERE.parent / "Ksign"
+        archive = (project / "Utilities/Handlers/ArchiveHandler.swift").read_text()
+        picker = (project / "Views/Settings/Archive & Extraction/ArchiveView.swift").read_text()
+        self.assertIn('ZipCompression.DefaultCompression.rawValue', picker)
+        self.assertIn('tag(level.rawValue)', picker)
+        self.assertIn('ZipCompression(rawValue: rawValue)', archive)
+        self.assertIn('return .DefaultCompression', archive)
+        self.assertNotIn('ZipCompression.allCases[', archive)
+        cases = (project / "Extensions/ZipCompression+cases.swift").read_text()
+        self.assertIn('case .BestSpeed: return "Speed"', cases)
+
+    def test_sign_prepares_and_install_reuses_the_completed_archive(self):
+        project = HERE.parent / "Ksign"
+        archive = (project / "Utilities/Handlers/ArchiveHandler.swift").read_text()
+        sign = (project / "Utilities/Handlers/SigningHandler.swift").read_text()
+        install = (project / "Views/Library/Install/InstallPreviewView.swift").read_text()
+        bulk = (project / "Views/Library/Install/BulkInstallProgressView.swift").read_text()
+        self.assertLess(sign.index("try await self.move()"), sign.index("try await ArchiveHandler.prepareSignedApp"))
+        self.assertLess(sign.index("try await ArchiveHandler.prepareSignedApp"), sign.index("try await self.addToDatabase()"))
+        self.assertLess(archive.index("try await Zip.zipFiles(paths: [payload]"), archive.index("files.moveItem(at: zip, to: output)"))
+        lookup = archive.split("func packageForInstall()", 1)[1]
+        self.assertLess(lookup.index("return prepared"), lookup.index("return try await archive()"))
+        for source in (install, bulk):
+            self.assertIn("handler.packageForInstall()", source)
+        self.assertIn("if sharing {", install)
+
+    def test_install_handoff_has_no_safari_sheet(self):
+        project = HERE.parent / "Ksign"
+        folder = project / "Views/Library/Install"
+        for name in ("InstallPreviewView.swift", "BulkInstallProgressView.swift"):
+            source = (folder / name).read_text()
+            self.assertNotIn("SafariRepresentableView", source)
+            self.assertIn("installer.openInstallLink()", source)
+        server = (project / "Backend/Server/ServerInstaller.swift").read_text()
+        self.assertIn('iTunesLinkExternal : iTunesLink', server)
+        self.assertIn('url.scheme == "itms-services"', server)
+        self.assertIn("UIApplication.shared.open(url, options: [:])", server)
+        self.assertIn("req.fileio.streamFile", server)
+
     def test_unexpected_dependency_change_fails_closed(self):
         self.pin['state']['revision']='b'*40
         self.current.write_text(json.dumps({'pins':[self.pin]}),encoding='utf-8')

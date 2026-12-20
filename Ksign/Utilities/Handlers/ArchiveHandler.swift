@@ -57,7 +57,7 @@ final class ArchiveHandler: NSObject {
 				paths: [payloadUrl],
 				zipFilePath: zipUrl,
 				password: nil,
-				compression: ZipCompression.allCases[ArchiveHandler.getCompressionLevel()],
+				compression: ArchiveHandler.compressionLevel(),
 				progress: { progress in
 					
 					Task { @MainActor in
@@ -88,7 +88,49 @@ final class ArchiveHandler: NSObject {
 		return dest
 	}
 	
-	static func getCompressionLevel() -> Int {
-		UserDefaults.standard.integer(forKey: "Feather.compressionLevel")
-	}
+    static func compressionLevel(defaults: UserDefaults = .standard) -> ZipCompression {
+        guard let rawValue = defaults.object(forKey: "Feather.compressionLevel") as? Int,
+              let level = ZipCompression(rawValue: rawValue) else {
+            return .DefaultCompression
+        }
+        return level
+    }
+
+    private static func preparedURL(for appURL: URL) -> URL {
+        appURL.deletingLastPathComponent().appendingPathComponent(".Prepared.ipa")
+    }
+
+    // Each signed result has its own UUID folder. Deleting the result also deletes this IPA.
+    static func prepareSignedApp(at appURL: URL) async throws {
+        let compression = compressionLevel()
+        try await Task.detached(priority: .userInitiated) {
+            let files = FileManager.default
+            let work = files.temporaryDirectory.appendingPathComponent("KsignPrepare-\(UUID().uuidString)", isDirectory: true)
+            defer { try? files.removeItem(at: work) }
+            let payload = work.appendingPathComponent("Payload", isDirectory: true)
+            try files.createDirectory(at: payload, withIntermediateDirectories: true)
+            try files.copyItem(at: appURL, to: payload.appendingPathComponent(appURL.lastPathComponent))
+            let zip = work.appendingPathComponent("Prepared.zip")
+            try await Zip.zipFiles(paths: [payload], zipFilePath: zip, password: nil, compression: compression, progress: nil)
+            var output = ArchiveHandler.preparedURL(for: appURL)
+            // Publish only the completed archive, never a partial file.
+            try files.moveItem(at: zip, to: output)
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? output.setResourceValues(values)
+        }.value
+    }
+
+    func packageForInstall() async throws -> URL {
+        if _app.isSigned, let appURL = Storage.shared.getAppDirectory(for: _app) {
+            let prepared = Self.preparedURL(for: appURL)
+            if let info = try? prepared.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+               info.isRegularFile == true, (info.fileSize ?? 0) > 0 {
+                return prepared
+            }
+        }
+        // Older signed entries, or an interrupted prepack, still install using the old path.
+        try await move()
+        return try await archive()
+    }
 }

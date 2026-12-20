@@ -121,6 +121,14 @@ final class SigningHandler: NSObject {
 			}
 		}
         try await self.move()
+        if !_options.onlyModify, handler.hadError == nil, let signedAppURL = _movedAppPath {
+            do {
+                try await ArchiveHandler.prepareSignedApp(at: signedAppURL)
+            } catch {
+                // A packaging/storage failure must not discard a successfully signed app.
+                Logger.signing.warning("Prepack failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
         try await self.addToDatabase()
 
         if let error = handler.hadError {
@@ -140,6 +148,7 @@ final class SigningHandler: NSObject {
 		destinationURL = destinationURL.appendingPathComponent(movedAppPath.lastPathComponent)
 		
 		try _fileManager.moveItem(at: movedAppPath, to: destinationURL)
+		_movedAppPath = destinationURL
 		print("[\(_uuid)] Moved App to: \(destinationURL.path)")
 		try? _fileManager.removeItem(at: _uniqueWorkDir)
 	}

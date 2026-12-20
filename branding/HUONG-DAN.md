@@ -16,6 +16,11 @@ Cả hai workflow chỉ chạy khi chọn thủ công: không tự phát hành l
 - Nếu cập nhật từ bản có tuỳ chọn Fully Local đã lưu, app chuyển lại sang Semi Local. Chọn **Server** làm phương thức cài nếu trước đó đã chọn iDevice.
 - Dùng IPA có quyền thử và chứng chỉ/hồ sơ hợp lệ. Kiểm tra hộp xác nhận của iOS, app mở được sau khi cài và không có cảnh báo Backloop. Lặp lại qua Wi-Fi và qua dữ liệu di động.
 
+## Đóng gói và nén IPA
+- Ksign chuẩn bị IPA sau khi ký; bấm Cài dùng gói đó thay vì nén lại. Bản đã ký trước đây hoặc chưa có gói hoàn chỉnh vẫn dùng bước chuẩn bị cũ khi cài.
+- Vào **Cài đặt → Archive & Extraction → Compression Level**: **Default** cân bằng, **Speed** nén nhanh, **Best** ưu tiên dung lượng, **None** không nén. Mức mới áp dụng cho lần ký hoặc xuất IPA tiếp theo; không thay file đã đóng gói.
+- Cài một app và cài hàng loạt đều chuyển link trực tiếp cho iOS. Kiểm tra trên iPhone thật: không mở cửa sổ Safari nền đen, vẫn hiện xác nhận cài của hệ thống; thử cả một app cũ chưa có gói và một app vừa ký.
+
 ## Mã nguồn và giấy phép
 Upstream được giữ nguyên trong lịch sử Git. Khi cung cấp IPA, phải cung cấp mã nguồn tương ứng của bản phát hành và giữ thông báo giấy phép/ghi công. Không đưa dữ liệu khách hoặc khóa vào repo/IPA.
 
