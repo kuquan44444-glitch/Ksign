@@ -57,7 +57,7 @@ final class ArchiveHandler: NSObject {
 				paths: [payloadUrl],
 				zipFilePath: zipUrl,
 				password: nil,
-				compression: ZipCompression.allCases[ArchiveHandler.getCompressionLevel()],
+				compression: ArchiveHandler.compressionLevel(),
 				progress: { progress in
 					
 					Task { @MainActor in
@@ -92,7 +92,12 @@ final class ArchiveHandler: NSObject {
 		try? _fileManager.removeItem(at: _uniqueWorkDir)
 	}
 
-	static func getCompressionLevel() -> Int {
-		UserDefaults.standard.integer(forKey: "Feather.compressionLevel")
+	static func compressionLevel(defaults: UserDefaults = .standard) -> ZipCompression {
+		// integer(forKey:) returns 0 for an unset preference, meaning NoCompression.
+		guard let stored = defaults.object(forKey: "Feather.compressionLevel") as? Int,
+		      let level = ZipCompression(rawValue: stored) else {
+			return .BestCompression
+		}
+		return level
 	}
 }
