@@ -6,36 +6,14 @@ import UIKit
 struct KhoIPAFreeHTTPSInstallView: View {
     let app: AppInfoPresentable
     @StateObject private var progress = InstallerStatusViewModel()
-    private let installOrigin = "https://khoipa-ota-free-pilot.brindle-flight.workers.dev"
-    @State private var uploadCode = ""
-    @State private var accepted = false
-    @State private var uploading: Task<Void, Never>?
+    @State private var attempted = false
+    @State private var working = false
     @State private var result = ""
 
     var body: some View {
         Form {
-            Section("Kho HTTPS thử nghiệm") {
-                Text("Chỉ dùng IPA thử trên iPhone thuộc hồ sơ cấp phép. File được giữ tạm trên Cloudflare và link hết hạn sau một giờ.")
-                Text(verbatim: installOrigin)
-                    .font(.footnote)
-                    .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                SecureField("Mã tải lên của phiên thử", text: $uploadCode)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                Toggle("Đồng ý gửi IPA đã ký tới kho HTTPS thử nghiệm", isOn: $accepted)
-                Text("Không gửi P12 hay mật khẩu. IPA chứa hồ sơ cấp phép của bản đã ký.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            Section {
-                Button("Cài đặt") {
-                    guard uploading == nil else { return }
-                    uploading = Task { await submit() }
-                }
-                .disabled(!accepted || uploading != nil)
-                if uploading != nil {
+            Section("Cài qua HTTPS") {
+                if working {
                     ProgressView("Đang đóng gói hoặc truyền IPA…")
                 }
                 if !result.isEmpty {
@@ -43,20 +21,20 @@ struct KhoIPAFreeHTTPSInstallView: View {
                 }
             }
         }
-        .onDisappear {
-            uploading?.cancel()
-            uploadCode = ""
+        .task {
+            guard !attempted else { return }
+            attempted = true
+            await submit()
         }
     }
 
     private func submit() async {
-        defer { uploading = nil }
+        working = true
+        defer { working = false }
         result = ""
-        let code = uploadCode.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard accepted, app.isSigned,
-              let base = URL(string: installOrigin),
-              code.range(of: #"^[0-9a-f]{64}$"#, options: .regularExpression) != nil else {
-            result = "Kiểm tra lại mã tải lên của phiên thử."
+        guard app.isSigned, let access = KhoIPAPilotAccess.load(),
+              let base = URL(string: KhoIPAPilotAccess.installOrigin) else {
+            result = "Vào Cài đặt Kho IPA để nạp tệp kích hoạt còn hạn."
             return
         }
         guard let directory = Storage.shared.getAppDirectory(for: app),
@@ -93,14 +71,14 @@ struct KhoIPAFreeHTTPSInstallView: View {
             request.httpMethod = "POST"
             request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
             request.setValue(String(size), forHTTPHeaderField: "Content-Length")
-            request.setValue("Bearer " + code, forHTTPHeaderField: "Authorization")
+            request.setValue("Bearer " + access.uploadCode, forHTTPHeaderField: "Authorization")
             request.setValue(identifier, forHTTPHeaderField: "X-Bundle-ID")
             request.setValue(version, forHTTPHeaderField: "X-Bundle-Version")
             request.setValue(title, forHTTPHeaderField: "X-App-Title")
             let (data, response) = try await session.upload(for: request, fromFile: file)
             try Task.checkCancellation()
             guard let http = response as? HTTPURLResponse, http.statusCode == 201 else {
-                result = "Máy thử không nhận IPA. Kiểm tra mã phiên, kết nối và giới hạn dung lượng."
+                result = "Máy thử không nhận IPA. Kiểm tra tệp kích hoạt, kết nối và giới hạn dung lượng."
                 return
             }
             let ticket = try JSONDecoder().decode(InstallTicket.self, from: data)
@@ -123,7 +101,7 @@ struct KhoIPAFreeHTTPSInstallView: View {
         } catch is CancellationError {
             result = "Đã hủy bản thử."
         } catch {
-            result = "Không hoàn tất được bản thử. Kiểm tra kết nối và mã phiên thử."
+            result = "Không hoàn tất được bản thử. Kiểm tra kết nối và tệp kích hoạt."
         }
     }
 

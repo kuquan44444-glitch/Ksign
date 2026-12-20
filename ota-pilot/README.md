@@ -74,3 +74,9 @@ Sau khi mã hết hạn, upload bị tắt; link của IPA đã upload vẫn h�
 
 Nghiệm thu bằng một IPA nhỏ đã ký và hồ sơ Apple hợp lệ: bấm cài, thấy hộp xác nhận và mở được app.
 Việc tạo manifest thành công không xác nhận chữ ký hoặc việc cài xong trên iPhone.
+
+Từ bản có **Nạp tệp kích hoạt**, nạp một lần trong Cài đặt để xác nhận việc gửi IPA
+đã ký sang kho thử. JSON riêng có `version: 1`, `origin`, `expiresAt` (Unix giây) và
+`uploadCode`. Giữ file riêng, không commit vào repo. Ứng dụng chỉ nhận origin đã định sẵn,
+cất quyền thử trong Keychain trên máy và tự gọi iOS khi bấm Cài đặt cho gói đã ký.
+Chọn **Tắt cài qua HTTPS** để xóa quyền trên máy. Không bỏ hộp xác nhận của iOS.

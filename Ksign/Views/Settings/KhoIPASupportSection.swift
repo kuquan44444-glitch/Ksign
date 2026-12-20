@@ -1,13 +1,37 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct KhoIPASupportSection: View {
     let heading: Bool
     @AppStorage("KhoIPA.freeHTTPSPilot") private var freeHTTPSPilot = false
+    @State private var choosingPilotFile = false
+    @State private var pilotStatus = ""
 
     var body: some View {
         Section {
             if heading {
-                Toggle("Cài qua HTTPS miễn phí (thử nghiệm)", isOn: $freeHTTPSPilot)
+                Button("Nạp tệp kích hoạt cài qua HTTPS") { choosingPilotFile = true }
+                .fileImporter(isPresented: $choosingPilotFile, allowedContentTypes: [.json]) { outcome in
+                    do {
+                        let file = try outcome.get()
+                        try KhoIPAPilotAccess.importFile(file)
+                        freeHTTPSPilot = true
+                        pilotStatus = "Đã bật cài qua HTTPS trên máy này."
+                    } catch {
+                        pilotStatus = "Không nạp được tệp kích hoạt. Kiểm tra tệp còn hạn."
+                    }
+                }
+                Text("Nạp một lần để đồng ý gửi IPA đã ký qua kho thử khi bấm Cài đặt. Link tải hết hạn sau một giờ.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if freeHTTPSPilot {
+                    Button("Tắt cài qua HTTPS", role: .destructive) {
+                        KhoIPAPilotAccess.remove()
+                        freeHTTPSPilot = false
+                        pilotStatus = "Đã tắt cài qua HTTPS."
+                    }
+                }
+                if !pilotStatus.isEmpty { Text(pilotStatus).font(.footnote) }
                 VStack(spacing: 10) {
                     if let icon = UIImage(named: Bundle.main.iconFileName ?? "") {
                         Image(uiImage: icon)
