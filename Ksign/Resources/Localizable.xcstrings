@@ -1,6 +1,14 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Based on KSign 1.6" : { "localizations" : { "vi" : { "stringUnit" : { "state" : "translated", "value" : "Dựa trên KSign 1.6" } } } },
+    "Installation guides and certificate support" : { "localizations" : { "vi" : { "stringUnit" : { "state" : "translated", "value" : "Hướng dẫn cài đặt và hỗ trợ chứng chỉ" } } } },
+    "Kho IPA website" : { "localizations" : { "vi" : { "stringUnit" : { "state" : "translated", "value" : "Trang web Kho IPA" } } } },
+    "Kho IPA on Telegram" : { "localizations" : { "vi" : { "stringUnit" : { "state" : "translated", "value" : "Telegram Kho IPA" } } } },
+    "Contact" : { "localizations" : { "vi" : { "stringUnit" : { "state" : "translated", "value" : "Liên hệ" } } } },
+    "Source code & license" : { "localizations" : { "vi" : { "stringUnit" : { "state" : "translated", "value" : "Mã nguồn & giấy phép" } } } },
+    "Original KSign project" : { "localizations" : { "vi" : { "stringUnit" : { "state" : "translated", "value" : "Dự án KSign gốc" } } } },
+    "Support the KSign author" : { "localizations" : { "vi" : { "stringUnit" : { "state" : "translated", "value" : "Ủng hộ tác giả KSign" } } } },
     "" : {
       "shouldTranslate" : false
     },
@@ -558,6 +566,16 @@
       },
       "shouldTranslate" : false
     },
+    "Based on KSign and Feather" : {
+      "localizations" : {
+        "vi" : { "stringUnit" : { "state" : "translated", "value" : "Dựa trên KSign và Feather" } }
+      }
+    },
+    "Kho IPA Sign is based on KSign 1.6. This edition adds the Kho IPA name and icon. Use only certificates and apps you are authorized to install." : {
+      "localizations" : {
+        "vi" : { "stringUnit" : { "state" : "translated", "value" : "Kho IPA Sign dựa trên KSign 1.6. Phiên bản này có tên và biểu tượng Kho IPA. Chỉ sử dụng chứng chỉ và ứng dụng anh có quyền cài đặt." } }
+      }
+    },
     "About" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1041,7 +1059,7 @@
         }
       }
     },
-    "All of Ksign files except certificates are contained in the documents directory, here are some quick links to these." : {
+    "All of Kho IPA Sign files except certificates are contained in the documents directory, here are some quick links to these." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -1059,7 +1077,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tất cả các tệp của Ksign trừ chứng chỉ được chứa trong thư mục tài liệu, đây là một số liên kết nhanh đến chúng."
+            "value" : "Tất cả các tệp của Kho IPA Sign trừ chứng chỉ được chứa trong thư mục tài liệu, đây là một số liên kết nhanh đến chúng."
           }
         }
       }
@@ -12232,7 +12250,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cái này sẽ bật hiệu ứng Liquid Glass cho Ksign, yêu cầu khởi động lại app"
+            "value" : "Cái này sẽ bật hiệu ứng Liquid Glass cho Kho IPA Sign, yêu cầu khởi động lại app"
           }
         }
       }
@@ -13197,7 +13215,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Khi muốn di chuyển file mà muốn dùng thư mục chính của Ksign thì tắt, ngược lại dùng vị trí cuối dùng thì bật."
+            "value" : "Khi muốn di chuyển file mà muốn dùng thư mục chính của Kho IPA Sign thì tắt, ngược lại dùng vị trí cuối dùng thì bật."
           }
         }
       }
