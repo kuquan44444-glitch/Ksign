@@ -34,7 +34,7 @@ struct KhoIPAFreeHTTPSInstallView: View {
         result = ""
         guard app.isSigned, let access = KhoIPAPilotAccess.load(),
               let base = URL(string: KhoIPAPilotAccess.installOrigin) else {
-            result = "Vào Cài đặt Kho IPA để nạp tệp kích hoạt còn hạn."
+            result = KhoIPAPilotAccess.hasEmbeddedProfile ? "Quyền cài thử đã hết hạn hoặc bị thu hồi. Không chuyển sang Backloop." : "Vào Cài đặt Kho IPA để nạp tệp kích hoạt còn hạn."
             return
         }
         guard let directory = Storage.shared.getAppDirectory(for: app),

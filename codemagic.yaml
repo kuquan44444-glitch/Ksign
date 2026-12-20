@@ -37,3 +37,23 @@ workflows:
           python3 branding/verify_ipa.py --signed build/ios/ipa/*.ipa
     artifacts:
       - build/ios/ipa/*.ipa
+
+  khoipa-sign-private-pilot:
+    name: Kho IPA Sign - Bản thử riêng (chưa ký)
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      xcode: latest
+      groups:
+        - khoipa_private_pilot
+    scripts:
+      - name: Prepare pinned dependencies and verify Kho IPA branding
+        script: bash branding/prepare-build.sh
+      - name: Build and package private iPhone pilot
+        script: |
+          set -euo pipefail
+          bash branding/build-template.sh
+          python3 branding/make_private_pilot.py build/khoipa-sign/KhoIPA-Sign-template.ipa build/khoipa-sign/KhoIPA-Sign-private-pilot.ipa
+          python3 branding/verify_ipa.py --private-pilot build/khoipa-sign/KhoIPA-Sign-private-pilot.ipa
+    artifacts:
+      - build/khoipa-sign/KhoIPA-Sign-private-pilot.ipa

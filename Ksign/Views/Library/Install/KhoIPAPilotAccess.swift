@@ -45,7 +45,23 @@ struct KhoIPAPilotAccess: Codable {
         }
     }
 
+    private static var embeddedURL: URL? {
+        Bundle.main.url(forResource: "KhoIPAPrivatePilot", withExtension: "json")
+    }
+
+    static var hasEmbeddedProfile: Bool {
+        embeddedURL != nil
+    }
+
+    private static func embeddedAccess() -> Self? {
+        guard let url = embeddedURL, let data = try? Data(contentsOf: url),
+              data.count <= 4096, let ticket = try? JSONDecoder().decode(Self.self, from: data),
+              ticket.isCurrent else { return nil }
+        return ticket
+    }
+
     static func load() -> Self? {
+        if let ticket = embeddedAccess() { return ticket }
         var attrs = query
         attrs[kSecReturnData as String] = true
         attrs[kSecMatchLimit as String] = kSecMatchLimitOne

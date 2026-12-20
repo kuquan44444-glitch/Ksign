@@ -4,9 +4,11 @@ import plistlib
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 from generate_acknowledgements import write_notices
+from make_private_pilot import ORIGIN, RESOURCE, add_activation
 
 HERE=Path(__file__).resolve().parent
 
@@ -58,6 +60,40 @@ class BuildPipelineTests(unittest.TestCase):
         self.generate()
         self.assertIn('No generated AppIcon PNG',self.fake_ipa(icon=False).stderr)
         self.assertIn('Missing acknowledgement child pane',self.fake_ipa(notices=False).stderr)
+
+    def test_private_activation_is_rejected_by_normal_verifier(self):
+        self.generate()
+        self.assertEqual(self.fake_ipa().returncode, 0)
+        source = self.root / "check.ipa"
+        target = self.root / "private.ipa"
+        config = {"version":1,"origin":ORIGIN,"expiresAt":int(time.time())+120,"uploadCode":"ab"*32}
+        add_activation(source, target, json.dumps(config))
+        with zipfile.ZipFile(target) as archive:
+            self.assertEqual(json.loads(archive.read("Payload/Ksign.app/" + RESOURCE)), config)
+            self.assertEqual(archive.read("Payload/Ksign.app/Ksign"), b"synthetic-only")
+        plain = subprocess.run([sys.executable,str(HERE/"verify_ipa.py"),str(target)],capture_output=True)
+        qualified = subprocess.run([sys.executable,str(HERE/"verify_ipa.py"),"--private-pilot",str(target)],capture_output=True)
+        self.assertNotEqual(plain.returncode,0)
+        self.assertEqual(qualified.returncode,0)
+        self.assertNotIn(config["uploadCode"].encode(), plain.stderr + qualified.stdout)
+        with self.assertRaises(ValueError):
+            add_activation(target, self.root/"nested.ipa", json.dumps(config))
+
+    def test_private_activation_denies_expired_and_signed(self):
+        self.generate()
+        self.assertEqual(self.fake_ipa().returncode, 0)
+        source = self.root / "check.ipa"
+        target = self.root / "private.ipa"
+        config = {"version":1,"origin":ORIGIN,"expiresAt":int(time.time())-1,"uploadCode":"ab"*32}
+        with self.assertRaisesRegex(ValueError,"expired"):
+            add_activation(source, target, json.dumps(config))
+        self.assertFalse(target.exists())
+        config["expiresAt"] = int(time.time()) + 120
+        with zipfile.ZipFile(source,"a") as archive:
+            archive.writestr("Payload/Ksign.app/embedded.mobileprovision",b"synthetic")
+        with self.assertRaisesRegex(ValueError,"unsigned"):
+            add_activation(source, target, json.dumps(config))
+        self.assertFalse(target.exists())
 
     def test_unexpected_dependency_change_fails_closed(self):
         self.pin['state']['revision']='b'*40

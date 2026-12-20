@@ -13,12 +13,13 @@ import OSLog
 // MARK: - View
 struct InstallPreviewView: View {
     @AppStorage("KhoIPA.freeHTTPSPilot") private var freeHTTPSPilot = false
+    @AppStorage("KhoIPA.privatePilotOptOut") private var privatePilotOptOut = false
 
     let app: AppInfoPresentable
     var isSharing: Bool = false
 
     var body: some View {
-        if freeHTTPSPilot && !isSharing && app.isSigned {
+        if (freeHTTPSPilot || (KhoIPAPilotAccess.hasEmbeddedProfile && !privatePilotOptOut)) && !isSharing && app.isSigned {
             KhoIPAFreeHTTPSInstallView(app: app)
         } else {
             LegacyInstallPreviewView(app: app, isSharing: isSharing)

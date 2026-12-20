@@ -80,3 +80,21 @@ Từ bản có **Nạp tệp kích hoạt**, nạp một lần trong Cài đặt
 `uploadCode`. Giữ file riêng, không commit vào repo. Ứng dụng chỉ nhận origin đã định sẵn,
 cất quyền thử trong Keychain trên máy và tự gọi iOS khi bấm Cài đặt cho gói đã ký.
 Chọn **Tắt cài qua HTTPS** để xóa quyền trên máy. Không bỏ hộp xác nhận của iOS.
+
+## IPA thử riêng, đã nhúng quyền
+
+Chỉ áp dụng cho tester đã đồng ý. Không gửi file kết quả ra ngoài cuộc thử: người có IPA
+có thể trích mã tải. Mã có ngày hết hạn phía Cloudflare. Khi ngừng thử, thu hồi secret
+và tắt upload phía Worker; xóa riêng những IPA thử còn hiệu lực nếu cần ngừng tải ngay.
+
+- Không đưa cấu hình thật vào source. Hai workflow chuẩn vẫn cho IPA không có mã và sẽ
+  từ chối nếu vô tình đóng gói quyền thử.
+- Nếu dùng Codemagic, khai báo biến bí mật `KHOIPA_PRIVATE_PILOT_JSON` trong group
+  `khoipa_private_pilot`, giá trị là nguyên nội dung JSON kích hoạt đã cấp. Chạy riêng
+  **Kho IPA Sign - Bản thử riêng (chưa ký)**. Đầu ra chưa ký, phải ký bằng chứng chỉ/hồ sơ
+  Apple đúng thiết bị trước khi cài lên máy thử.
+- Hoặc build IPA nguồn workflow thường và làm hậu kỳ ngoài CI:
+  `python3 branding/make_private_pilot.py <nguồn-chưa-ký.ipa> <bản-thử-riêng.ipa>`.
+  Biến bí mật chỉ cần ở môi trường chạy hậu kỳ. Không sửa một IPA đã ký.
+- Khi bản thử riêng mở, người dùng có thể bấm **Cài đặt** cho IPA đã ký mà không nạp gì.
+  Hộp xác nhận hệ thống và mọi kiểm tra chữ ký của iOS vẫn giữ.

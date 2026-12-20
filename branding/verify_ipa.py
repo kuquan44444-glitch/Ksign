@@ -5,9 +5,11 @@ import plistlib
 import subprocess
 import tempfile
 import zipfile
+from make_private_pilot import RESOURCE, validate
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--signed", action="store_true")
+parser.add_argument("--private-pilot", action="store_true")
 parser.add_argument("ipa", type=Path)
 args = parser.parse_args()
 
@@ -34,6 +36,13 @@ with zipfile.ZipFile(args.ipa) as archive:
     notices = [x["File"] for x in index if x.get("Type") == "PSChildPaneSpecifier"]
     assert len(notices) > 5, "Missing generated dependency acknowledgements"
     assert all(settings + name + ".plist" in entries for name in notices), "Missing acknowledgement child pane"
+    private_resources = [name for name in entries if name.endswith("/" + RESOURCE)]
+    if args.private_pilot:
+        assert not args.signed, "Expect an unsigned private pilot for local signing"
+        assert private_resources == [app + RESOURCE], "Missing private pilot activation"
+        validate(archive.read(app + RESOURCE))
+    else:
+        assert not private_resources, "A normal build must never include private activation"
     profile = app + "embedded.mobileprovision"
     signature = app + "_CodeSignature/CodeResources"
     if args.signed:
