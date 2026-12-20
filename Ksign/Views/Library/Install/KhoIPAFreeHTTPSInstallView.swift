@@ -33,20 +33,44 @@ struct KhoIPAFreeHTTPSInstallView: View {
         working = true
         defer { working = false }
         result = ""
-        guard app.isSigned, let access = KhoIPAPilotAccess.load(),
+        guard app.isSigned else {
+            result = "Mục này chưa được ký. Hãy ký bằng chứng chỉ hợp lệ và hồ sơ cấp phép của thiết bị."
+            return
+        }
+        guard let access = KhoIPAPilotAccess.load(),
               let base = URL(string: KhoIPAPilotAccess.installOrigin) else {
             result = KhoIPAPilotAccess.hasEmbeddedProfile ? "Quyền cài thử đã hết hạn hoặc bị thu hồi. Không chuyển sang Backloop." : "Vào Cài đặt Kho IPA để nạp tệp kích hoạt còn hạn."
             return
         }
-        guard let directory = Storage.shared.getAppDirectory(for: app),
-              FileManager.default.fileExists(atPath: directory.appendingPathComponent("embedded.mobileprovision").path),
-              FileManager.default.fileExists(atPath: directory.appendingPathComponent("_CodeSignature/CodeResources").path),
-              let bundle = Bundle(url: directory),
-              let identifier = bundle.bundleIdentifier, identifier != Bundle.main.bundleIdentifier,
-              let version = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
-              let title = (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? app.name)?
-                  .addingPercentEncoding(withAllowedCharacters: .alphanumerics) else {
-            result = "Cần gói đã ký với hồ sơ cấp phép. Bản thử không dùng để tự cập nhật Ksign."
+        guard let directory = Storage.shared.getAppDirectory(for: app) else {
+            result = "Ksign không tìm thấy gói trong Thư viện. Hãy nhập lại IPA gốc và ký lại."
+            return
+        }
+        guard FileManager.default.fileExists(atPath: directory.appendingPathComponent("embedded.mobileprovision").path) else {
+            result = "Gói do Ksign tạo thiếu hồ sơ cấp phép (embedded.mobileprovision). Kiểm tra hồ sơ và tùy chọn ký."
+            return
+        }
+        guard FileManager.default.fileExists(atPath: directory.appendingPathComponent("_CodeSignature/CodeResources").path) else {
+            result = "Gói do Ksign tạo thiếu dữ liệu chữ ký (CodeResources). Kiểm tra kết quả ký."
+            return
+        }
+        guard let bundle = Bundle(url: directory), let identifier = bundle.bundleIdentifier else {
+            result = "Ksign không đọc được mã ứng dụng trong Info.plist."
+            return
+        }
+        guard identifier != Bundle.main.bundleIdentifier else {
+            result = "Bản thử không dùng để tự cập nhật Ksign."
+            return
+        }
+        guard let version = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+              !version.isEmpty else {
+            result = "Ksign không đọc được số bản dựng (CFBundleVersion) trong Info.plist."
+            return
+        }
+        guard let title = (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? app.name)?
+                  .addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+              !title.isEmpty else {
+            result = "Ksign không đọc được tên ứng dụng để tạo link cài."
             return
         }
 
@@ -78,8 +102,21 @@ struct KhoIPAFreeHTTPSInstallView: View {
             request.setValue(title, forHTTPHeaderField: "X-App-Title")
             let (data, response) = try await session.upload(for: request, fromFile: file)
             try Task.checkCancellation()
-            guard let http = response as? HTTPURLResponse, http.statusCode == 201 else {
-                result = "Máy thử không nhận IPA. Kiểm tra tệp kích hoạt, kết nối và giới hạn dung lượng."
+            guard let http = response as? HTTPURLResponse else {
+                result = "Máy thử không trả về phản hồi HTTP hợp lệ."
+                return
+            }
+            guard http.statusCode == 201 else {
+                switch http.statusCode {
+                case 401, 403, 404:
+                    result = "Máy thử từ chối yêu cầu hoặc quyền tải lên không còn hiệu lực (HTTP \(http.statusCode))."
+                case 413:
+                    result = "Máy thử từ chối vì IPA vượt giới hạn dung lượng (HTTP 413)."
+                case 422:
+                    result = "Máy thử từ chối thông tin ứng dụng hoặc kích thước gói không khớp (HTTP 422)."
+                default:
+                    result = "Máy thử không nhận IPA (HTTP \(http.statusCode))."
+                }
                 return
             }
             let ticket = try JSONDecoder().decode(InstallTicket.self, from: data)
