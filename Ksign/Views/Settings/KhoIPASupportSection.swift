@@ -2,10 +2,12 @@ import SwiftUI
 
 struct KhoIPASupportSection: View {
     let heading: Bool
+    @AppStorage("KhoIPA.quickTunnelPilot") private var quickTunnelPilot = false
 
     var body: some View {
         Section {
             if heading {
+                Toggle("Cài qua Quick Tunnel (thử nghiệm)", isOn: $quickTunnelPilot)
                 VStack(spacing: 10) {
                     if let icon = UIImage(named: Bundle.main.iconFileName ?? "") {
                         Image(uiImage: icon)

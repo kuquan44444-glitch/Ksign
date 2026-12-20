@@ -37,3 +37,23 @@ khi lỗi. Cài hợp lệ trên thiết bị thuộc profile mới là điều 
 `node --test ota-pilot/worker.test.mjs` kiểm tra HTTP handler với R2 giả lập, không sử dụng file
 hay thông tin khách. Chạy tiếp trên môi trường thử trước khi mở thật: upload IPA thử được phép,
 nhấn cài trên iPhone, mở app, rồi thu hồi link và xác nhận iOS không tải lại được.
+
+## Thử Quick Tunnel với Ksign, không dùng R2
+
+Cần máy tính có Node.js 22+ và [cloudflared chính thức](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
+Chỉ dùng IPA thử được phép cài, không dùng tệp của khách hàng. Máy tính phải mở tới khi iOS tải/cài xong.
+Quick Tunnel là điểm chuyển tiếp công khai nên đừng chia sẻ link cài hoặc mã tải lên.
+Trong checkout cùng commit với app, mở hai terminal:
+
+1. Chạy `cloudflared tunnel --url http://127.0.0.1:8788`; lấy đúng URL HTTPS `trycloudflare.com` nó in ra.
+2. Chạy `node ota-pilot/companion.mjs https://TEN-TUNNEL.trycloudflare.com` (thay bằng URL trên).
+3. Trong Ksign: Cài đặt → **Cài qua Quick Tunnel (thử nghiệm)**. Ký IPA bằng chứng chỉ/hồ sơ Apple phù hợp,
+   rồi chọn **Cài đặt** ở bản đã ký. Nhập URL và mã tải lên terminal số 2 in ra (không gửi mã qua chat).
+   App luôn hỏi đồng ý truyền IPA trước khi gửi. Không hỗ trợ cài hàng loạt qua bản thử.
+4. Bấm **Cài đặt** trong màn hình thử, xác nhận hộp iOS, đợi biểu tượng cài xong rồi mở app.
+   Nếu iOS báo lỗi, ghi lại bước lỗi và kiểm tra IPA đã ký, hồ sơ và thiết bị. Không bỏ qua xác thực.
+5. Kết thúc bằng Ctrl+C ở terminal Node và cloudflared. Phiên tải, mã và link hết hiệu lực khi tắt máy thử;
+   file quá hạn được dọn trong phiên. URL Quick Tunnel đổi sau khi khởi động lại.
+
+`node --test ota-pilot/*.test.mjs` gồm kiểm thử truyền file vào máy chủ loopback thực và tải từng đoạn
+từ file tạm. Đây không thay cho build Xcode và thử hộp cài iOS trên iPhone.

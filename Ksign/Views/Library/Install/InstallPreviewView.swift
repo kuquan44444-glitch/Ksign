@@ -12,6 +12,21 @@ import OSLog
 
 // MARK: - View
 struct InstallPreviewView: View {
+    @AppStorage("KhoIPA.quickTunnelPilot") private var quickTunnelPilot = false
+
+    let app: AppInfoPresentable
+    var isSharing: Bool = false
+
+    var body: some View {
+        if quickTunnelPilot && !isSharing && app.isSigned {
+            KhoIPAQuickTunnelInstallView(app: app)
+        } else {
+            LegacyInstallPreviewView(app: app, isSharing: isSharing)
+        }
+    }
+}
+
+private struct LegacyInstallPreviewView: View {
 	@Environment(\.dismiss) var dismiss
 	
 	// Sharing

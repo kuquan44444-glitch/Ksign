@@ -88,6 +88,10 @@ final class ArchiveHandler: NSObject {
 		return dest
 	}
 	
+	func cleanupTemporaryFiles() {
+		try? _fileManager.removeItem(at: _uniqueWorkDir)
+	}
+
 	static func getCompressionLevel() -> Int {
 		UserDefaults.standard.integer(forKey: "Feather.compressionLevel")
 	}
