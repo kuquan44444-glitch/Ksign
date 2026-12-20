@@ -24,9 +24,15 @@ struct KhoIPASupportSection: View {
                         .foregroundStyle(.secondary)
                 } else {
                     Button("Nạp tệp kích hoạt cài qua HTTPS") { choosingPilotFile = true }
-                    .fileImporter(isPresented: $choosingPilotFile, allowedContentTypes: [.json]) { outcome in
+                    // Some Files providers return a generic type for downloaded .json files.
+                    // Validate the filename and the bounded activation payload after selection.
+                    .fileImporter(isPresented: $choosingPilotFile, allowedContentTypes: [.item]) { outcome in
                         do {
                             let file = try outcome.get()
+                            guard file.pathExtension.lowercased() == "json" else {
+                                pilotStatus = "Hãy chọn tệp kích hoạt có đuôi .json. Chưa thay đổi cài đặt."
+                                return
+                            }
                             try KhoIPAPilotAccess.importFile(file)
                             freeHTTPSPilot = true
                             pilotStatus = "Đã bật cài qua HTTPS trên máy này."
