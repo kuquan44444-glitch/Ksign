@@ -110,8 +110,6 @@ final class SigningHandler: NSObject {
         try await handler.disinject()
 		
 		if !_options.onlyModify {
-			let handler = ZsignHandler(appUrl: movedAppPath, options: _options, cert: appCertificate)
-			
 			if _options.doAdhocSigning {
 				try await handler.adhocSign()
 			} else if (appCertificate != nil) {
@@ -123,9 +121,6 @@ final class SigningHandler: NSObject {
         try await self.move()
         try await self.addToDatabase()
 
-        if let error = handler.hadError {
-            throw error
-        }
 	}
 	
 	func move() async throws {
@@ -355,6 +350,8 @@ enum SigningFileHandlerError: Error, LocalizedError {
 	case missingCertifcate
 	case disinjectFailed
 	case signFailed
+	case missingProvisioningProfile
+	case provisioningProfileNotEmbedded
 	
 	var errorDescription: String? {
 		switch self {
@@ -367,7 +364,11 @@ enum SigningFileHandlerError: Error, LocalizedError {
 		case .disinjectFailed:
 			return "Removing mach-O load paths failed."
 		case .signFailed:
-			return "Signing failed."
+			return "Ký ứng dụng thất bại. Kiểm tra chứng chỉ và hồ sơ cấp phép."
+		case .missingProvisioningProfile:
+			return "Bộ chứng chỉ đã chọn thiếu tệp hồ sơ cấp phép .mobileprovision."
+		case .provisioningProfileNotEmbedded:
+			return "Bộ ký không nhúng đúng hồ sơ cấp phép. Ksign chưa lưu gói này."
 		}
 	}
 }

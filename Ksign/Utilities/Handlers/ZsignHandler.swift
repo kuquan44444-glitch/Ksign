@@ -10,7 +10,6 @@ import ZsignSwift
 import UIKit
 
 final class ZsignHandler {
-    var hadError: Error?
 	private var _appUrl: URL
 	private var _options: Options
 	private var _certificate: CertificatePair?
@@ -42,36 +41,64 @@ final class ZsignHandler {
 		guard let cert = _certificate else {
 			throw SigningFileHandlerError.missingCertifcate
 		}
-		
-        let _ = Zsign.sign(
+        guard let profile = Storage.shared.getFile(.provision, from: cert),
+              let expectedProfile = try? Data(contentsOf: profile),
+              !expectedProfile.isEmpty else {
+            throw SigningFileHandlerError.missingProvisioningProfile
+        }
+        guard let key = Storage.shared.getFile(.certificate, from: cert),
+              FileManager.default.isReadableFile(atPath: key.path) else {
+            throw SigningFileHandlerError.missingCertifcate
+        }
+
+        var callbackSucceeded = false
+        let signed = Zsign.sign(
             appPath: _appUrl.relativePath,
-            provisionPath: Storage.shared.getFile(.provision, from: cert)?.path ?? "",
-            p12Path: Storage.shared.getFile(.certificate, from: cert)?.path ?? "",
+            provisionPath: profile.path,
+            p12Path: key.path,
             p12Password: cert.password ?? "",
             entitlementsPath: _options.appEntitlementsFile?.path ?? "",
             customIdentifier: _options.appIdentifier ?? "",
             customName: _options.appName ?? "",
             customVersion: _options.appVersion ?? "",
-            removeProvision: !_options.removeProvisioning,
-            completion: { _, error in
-                self.hadError = error
+            // In pinned Zsign 6ffe703, true writes the supplied profile in SignFolder.
+            // Do not infer the flag's behavior from the Swift parameter name.
+            removeProvision: true,
+            completion: { success, error in
+                callbackSucceeded = success && error == nil
             }
         )
+        guard signed, callbackSucceeded else {
+            throw SigningFileHandlerError.signFailed
+        }
+        let embedded = _appUrl.appendingPathComponent("embedded.mobileprovision")
+        guard let actualProfile = try? Data(contentsOf: embedded),
+              actualProfile == expectedProfile else {
+            throw SigningFileHandlerError.provisioningProfileNotEmbedded
+        }
+        let resources = _appUrl.appendingPathComponent("_CodeSignature/CodeResources")
+        guard FileManager.default.isReadableFile(atPath: resources.path) else {
+            throw SigningFileHandlerError.signFailed
+        }
     }
 	
 	func adhocSign() async throws {
-        let _ = Zsign.sign(
+        var callbackSucceeded = false
+        let signed = Zsign.sign(
 			appPath: _appUrl.relativePath,
 			entitlementsPath: _options.appEntitlementsFile?.path ?? "",
 			customIdentifier: _options.appIdentifier ?? "",
 			customName: _options.appName ?? "",
 			customVersion: _options.appVersion ?? "",
 			adhoc: true,
-            removeProvision: !_options.removeProvisioning,
-            completion: { _, error in
-                self.hadError = error
+            removeProvision: false,
+            completion: { success, error in
+                callbackSucceeded = success && error == nil
             }
         )
+        guard signed, callbackSucceeded else {
+            throw SigningFileHandlerError.signFailed
+        }
              
 	}
 }

@@ -84,7 +84,7 @@ struct Options: Codable, Equatable {
 	var removeSupportedDevices: Bool
 	/// If app shouldn't have URL Schemes
 	var removeURLScheme: Bool
-	/// If app should not include a `embedded.mobileprovision` (useful for JB detection)
+	/// Legacy saved key. Certificate signing always embeds the selected provisioning profile.
 	var removeProvisioning: Bool
 	/// If app shouldn't include a "Watch Placeholder" (i.e. `Youtube Music` may include a useless app)
 	var removeWatchPlaceholder: Bool

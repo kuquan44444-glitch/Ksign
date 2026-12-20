@@ -118,12 +118,6 @@ struct SigningOptionsView: View {
                     temporaryValue: temporaryOptions?.removeURLScheme
             )
             
-            _toggle(.localized("Remove Provisioning"),
-                    systemImage: "doc.badge.gearshape",
-                    isOn: $options.removeProvisioning,
-                    temporaryValue: temporaryOptions?.removeProvisioning
-            )
-            
             _toggle(.localized("Remove Watch Placeholder"),
                     systemImage: "applewatch.slash",
                     isOn: $options.removeWatchPlaceholder,
